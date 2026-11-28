@@ -93,7 +93,14 @@ func pilot(_b, _t: float) -> Dictionary:
 		"wheelie_in":
 			return {"pedal": 1.0 if _b.linear_velocity.length() < 4.0 else 0.0}
 		"wheelie":
+			# balance it like a rider: lean back below ~28 deg, ease off above,
+			# dab the rear brake if it gets past ~36
+			var pw := rad_to_deg(asin(clampf((-_b.global_transform.basis.z).y, -1.0, 1.0)))
+			return {"pedal": 1.0 if _b.linear_velocity.length() < 4.5 else 0.4, "tilt": 1.0 if pw < 28.0 else 0.0, "brake": 0.7 if pw > 36.0 else 0.0}
+		"loopout":
 			return {"pedal": 1.0 if _b.linear_velocity.length() < 4.5 else 0.4, "tilt": 1.0}
+		"fastturn":
+			return {"pedal": 1.0 if _b.linear_velocity.length() < 12.5 else 0.0, "steer": 1.0 if _t > 100.0 else 0.0}
 	return {}
 
 
@@ -277,7 +284,7 @@ func _run(main) -> void:
 			worst = maxf(worst, absf(roll_deg()))
 			if bike.global_transform.basis.y.dot(Vector3.UP) < 0.4:
 				fell = true
-		check("steer switch %s: stays up" % combo[3], not fell and worst < 45.0, "max lean %.0f deg, %.0f km/h at end" % [worst, bike.linear_velocity.length() * 3.6])
+		check("steer switch %s: stays up" % combo[3], not fell and worst < 52.0, "max lean %.0f deg, %.0f km/h at end" % [worst, bike.linear_velocity.length() * 3.6])
 
 	# turning tightens the longer the key is held; quick taps stay gentle
 	phase = "holdturn"
@@ -291,7 +298,8 @@ func _run(main) -> void:
 	await wait(2.0)
 	var yaw_late := absf(bike.angular_velocity.y)
 	var v_turn := bike.linear_velocity.length()
-	check("holding the turn tightens it", yaw_late > yaw_early * 2.0 and yaw_late > 0.6,
+	# (a tap already turns hard now; holding still tightens it a bit more)
+	check("holding the turn tightens it", yaw_late > yaw_early * 1.1 and yaw_late > 0.6,
 		"yaw %.2f rad/s after 0.3 s, %.2f after 2.3 s (radius %.1f m at %.0f km/h)" % [yaw_early, yaw_late, v_turn / maxf(yaw_late, 0.01), v_turn * 3.6])
 
 	# hands follow the bars when steering
@@ -430,6 +438,51 @@ func _run(main) -> void:
 			up_ticks += 1
 	check("wheelie holds", wmin > 15.0 and wmax < 40.0 and up_ticks > 4.0 * Engine.physics_ticks_per_second,
 		"pitch %.0f-%.0f deg, front up %.1f of 5 s" % [wmin, wmax, up_ticks / Engine.physics_ticks_per_second])
+
+	# hold back and never ease off: the wheelie goes past its balance point and loops out
+	phase = "wheelie_in"
+	bike.reset_bike(Transform3D(Basis(), Vector3(-150, 0.05, 100)))
+	await wait(3.0)
+	phase = "loopout"
+	var looped := false
+	for i in int(6.0 * Engine.physics_ticks_per_second):
+		await physics_frame
+		if bike.bailed:
+			looped = true
+			break
+	check("wheelie held back too long loops out", looped, "bailed: %s (%s)" % [looped, bike.bail_reason])
+	bike.reset_bike(Transform3D(Basis(), Vector3(-150, 0.05, 100)))
+	await wait(0.1)
+
+	# landing front wheel first (nose down 35 deg) is ridden out, not a bail
+	phase = "settle"
+	bike.reset_bike(Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-35.0)), Vector3(-200, 1.6, 300)))
+	await physics_frame
+	await physics_frame
+	bike.sim_time = 1.0
+	bike.linear_velocity = Vector3(0, -1.0, -9.0)
+	var nose_bail := false
+	for i in int(2.0 * Engine.physics_ticks_per_second):
+		await physics_frame
+		if bike.bailed:
+			nose_bail = true
+	check("front-wheel-first landing rides out", not nose_bail, "bailed: %s %s" % [nose_bail, bike.bail_reason])
+	bike.reset_bike(Transform3D(Basis(), Vector3(-200, 0.05, 300)))
+	await wait(0.1)
+
+	# turning at speed: at ~45 km/h a held turn changes heading quickly
+	phase = "fastturn"
+	bike.reset_bike(Transform3D(Basis(), Vector3(300, 0.05, 300)))
+	await wait(0.05)
+	bike.sim_time = 0.0
+	await wait(9.0)
+	var h0 := -bike.global_transform.basis.z
+	var v_turn0 := bike.speed_kmh()
+	bike.sim_time = 101.0
+	await wait(1.0)
+	var h1 := -bike.global_transform.basis.z
+	var turned_fast := rad_to_deg(acos(clampf(Vector3(h0.x, 0, h0.z).normalized().dot(Vector3(h1.x, 0, h1.z).normalized()), -1.0, 1.0)))
+	check("turns at speed", turned_fast > 25.0 and not bike.bailed, "%.0f deg of heading in 1 s at %.0f km/h" % [turned_fast, v_turn0])
 
 	# tricks off the trail's tabletop
 	phase = "trail"

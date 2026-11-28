@@ -91,12 +91,9 @@ func _physics_process(dt: float) -> void:
 	_rear()
 	_front()
 	_drivetrain(dt)
-	# sprinting: the bike rocks side to side under the rider with each stroke,
-	# pivoting about the tyres' contact line (the Visual origin is on it)
+	# sprinting: the rider drops into an attack posture (the bike stays put)
 	var want := bike.pedal_effort() if (bike.rear.contact and bike.cadence_rpm > 20.0 and not bike.bailed) else 0.0
 	attack = move_toward(attack, want, 3.0 * dt)
-	rock = attack * deg_to_rad(5.5) * sin(bike.crank_angle)
-	transform.basis = Basis(Vector3.BACK, rock)
 
 
 func _set_rot(name: String, angle: float, pos = null) -> void:
@@ -275,8 +272,8 @@ func _rider_body(dt: float) -> void:
 	# hard pedalling: attack position, hips drop on every downstroke and sway
 	# against the bike, which rocks under the rider
 	var ca := bike.crank_angle
-	target.y += -0.03 * attack - 0.028 * attack * (0.5 - 0.5 * cos(2.0 * ca))
-	target.x += 0.03 * attack * sin(ca)
+	target.y += -0.035 * attack - 0.012 * attack * (0.5 - 0.5 * cos(2.0 * ca))
+	target.z += -0.02 * attack                                       # hips a touch forward, over the cranks
 	target.z += 0.08 * trick * trick_pitch + 0.03 * lay
 	var w := TAU * HIP_FREQ
 	var a := -w * w * (hip_off - target) - 2.0 * HIP_DAMP * w * hip_vel - extra * 0.55

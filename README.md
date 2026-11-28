@@ -115,8 +115,10 @@ flat-out overshoots to the bottom, like a real tabletop.
 
 ## Tricks
 
-* **Wheelie**: pedal and hold ↓. The rider leans back and holds the bike just
-  short of its balance point (~30°); coasting gives a lower manual that fades.
+* **Wheelie**: hold ↓ (with or without pedalling) to pull the front up, then
+  balance it yourself: keep holding and it keeps rising until it loops out
+  past the balance point (~35°); ease off ↓ to bring it down, or dab the rear
+  brake (S) to snap the front down.
 * **Flips**: ↓ / ↑ in the air throw a backflip / frontflip (up to 6 rad/s, about a second per flip).
 * **Spins**: ← / → in the air spin the bike; the camera keeps facing the direction of travel.
 * Let go near the end: the rider spots the landing and stops the rotation
@@ -147,5 +149,10 @@ them too. Gaps grow with speed, from 10.6 m to 33 m. The design lives in
   him, and you're back at the last start after 3 s.
 * Pedalling spins out at ~47 km/h; past that the rider tucks and coasts.
   Tucked, drag drops from CdA 0.55 to 0.36, so hills carry real speed.
-* Sprinting animation: the bike rocks under the rider with each stroke, his
-  hips drive down on every downstroke, elbows out, chest low.
+* Sprinting: the rider drops into an attack posture (chest low, elbows out,
+  hips forward over the cranks); the bike stays level.
+* Steering: the bike turns where the bars point straight away (a yaw assist
+  from the bicycle's steering geometry) while the tyres and lean catch up;
+  a tap gives 0.35 g, held 0.85 g within 0.35 s, lean up to 42°.
+* Front-wheel-first and tail-first landings are ridden out; only landing
+  sideways or upside down, or the frame staying on the ground, is a bail.

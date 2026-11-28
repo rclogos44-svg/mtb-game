@@ -62,9 +62,9 @@ static func make_bike(xform: Transform3D) -> Bike:
 	# body collider: only touches the ground when you crash
 	var col := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(0.35, 0.55, 0.95)
+	box.size = Vector3(0.35, 0.45, 0.85)
 	col.shape = box
-	col.position = Vector3(0, 0.95, -0.05)
+	col.position = Vector3(0, 1.0, -0.05)
 	b.add_child(col)
 	var pm := PhysicsMaterial.new()
 	pm.friction = 0.6

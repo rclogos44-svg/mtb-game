@@ -23,21 +23,24 @@ const BAIL_RESPAWN := 3.0         # s before you're put back after a crash
 const SPIN_OUT := 13.2            # m/s (~47 km/h): faster than this you can't pedal
 const BOTTOM_OUT_DAMP := 9000.0   # N per m/s at full travel
 const PUMP_GAIN := 0.35           # pumping adds this share of gravity down the back of each bump
-const WHEELIE_PITCH := deg_to_rad(30.0)   # pedalling wheelie, just short of the balance point (~35)
-const MANUAL_PITCH := deg_to_rad(18.0)    # coasting manual
+const WHEELIE_LIFT := 1150.0     # N m pull to get the front up
+const WHEELIE_HOLD := 330.0       # N m lean-back while riding it (fades as it comes up)
+const WHEELIE_BRAKE := 1400.0     # N m nose-down from the rear brake
 const FLIP_TORQUE := 330.0        # N m the rider can throw into a flip
 const SPIN_TORQUE := 230.0        # N m for spins
 const MAX_FLIP_RATE := 6.0        # rad/s: a flip takes about a second
 ## 12-speed 10-51 cassette, smallest gear last
 const CASSETTE := [51, 45, 39, 33, 28, 24, 21, 18, 16, 14, 12, 10]  # N per m/s: the rider's legs and arms on a landing
 const TYRE_RELAX_LEN := 0.25      # m
-const MAX_LEAN := 0.62            # rad (36 deg), only reached in a held, sharp turn
-const STEER_LAT_G_TAP := 0.22     # g of cornering when the key has just been pressed
-const STEER_LAT_G_HELD := 0.72    # g once it has been held for STEER_BUILD_TIME
-const STEER_BUILD_TIME := 0.6     # s
-const LEAN_RATE := 1.7            # rad/s the rider can roll the bike
-const MAX_LEAN_TORQUE := 1600.0   # N m
-const MAX_ROLL_RATE_GROUND := 2.1 # rad/s
+const MAX_LEAN := 0.74            # rad (42 deg), only reached in a held, sharp turn
+const STEER_LAT_G_TAP := 0.35     # g of cornering when the key has just been pressed
+const STEER_LAT_G_HELD := 0.85    # g once it has been held for STEER_BUILD_TIME
+const STEER_BUILD_TIME := 0.35    # s
+const LEAN_RATE := 3.0            # rad/s the rider can roll the bike
+const MAX_LEAN_TORQUE := 2600.0   # N m
+const MAX_ROLL_RATE_GROUND := 3.0 # rad/s
+const YAW_ASSIST := 160.0         # N m per rad/s of turn-rate error
+const YAW_ASSIST_MAX := 700.0     # N m
 const GRAV := 9.81
 ## Ray angles round the tyre from straight down (+ = ahead of the axle).
 const WHEEL_RAY_ANGLES := [-0.9, -0.6, -0.35, -0.15, 0.0, 0.15, 0.35, 0.6, 0.9]
@@ -99,6 +102,7 @@ var wheelie := false       ## front up on purpose
 var bailed := false        ## crashed: rider off, waiting to respawn
 var bail_time := 0.0
 var bail_reason := ""
+var frame_contact_time := 0.0
 signal bailed_signal(velocity: Vector3)
 signal unbailed_signal
 ## Set to a Callable(bike, time) -> Dictionary to drive the bike without input (tests).
@@ -261,7 +265,7 @@ func _physics_process(dt: float) -> void:
 	var ramp := steer_hold * steer_hold * (3.0 - 2.0 * steer_hold)          # smoothstep
 	var lat_g := lerpf(STEER_LAT_G_TAP, STEER_LAT_G_HELD, ramp) * absf(in_steer)
 	var max_steer := minf(0.70, atan(lat_g * GRAV * wb / maxf(speed * speed, 0.01)))
-	steer_angle = move_toward(steer_angle, dir * max_steer, 3.5 * dt)
+	steer_angle = move_toward(steer_angle, dir * max_steer, 5.0 * dt)
 	# bars: a rider turns the bars well past the path angle (tyre slip, and at
 	# low speed the bars swing a lot); never more than ~40 deg
 	var bar_want := steer_angle * 1.8 + dir * absf(in_steer) * 0.10 * (0.4 + 0.6 * ramp)
@@ -289,8 +293,14 @@ func _physics_process(dt: float) -> void:
 		if air_time > 0.12:
 			absorb_time = 0.6
 			# landed way off the ground's angle: that's a crash, not a landing
+			# judge it against the ground's slope: sideways (roll) or flipped
+			# over is a crash; nose-first or tail-first (pitch) you ride out
 			var n_land := (rear.normal if rear.contact else front.normal)
-			if air_time > 0.3 and up_b.dot(n_land) < cos(deg_to_rad(62.0)):
+			if n_land.dot(Vector3.UP) < 0.5:
+				n_land = Vector3.UP                                     # hit a steep face: use plain up
+			var roll_off := asin(clampf(absf(n_land.dot(right_b)), 0.0, 1.0))
+			var pitch_off := acos(clampf(up_b.dot(n_land), -1.0, 1.0))
+			if air_time > 0.3 and (roll_off > deg_to_rad(55.0) or pitch_off > deg_to_rad(100.0)):
 				bail("bad landing")
 		air_time = 0.0
 	if absorb_time > 0.0:
@@ -321,6 +331,8 @@ func _physics_process(dt: float) -> void:
 		# the bike is already well over, where the rider keeps full control
 		var leaned := absf(up_b.cross(Vector3.UP).dot(fwd_b)) > sin(deg_to_rad(15.0))
 		_lean_assist(up_b, fwd_b, 1.0 if (both or leaned) else 0.35)
+		if both:
+			_yaw_assist(up_b, fwd_b)
 		wheelie = _wheelie(fwd_b, right_b)
 		if not both and not wheelie:
 			_one_wheel_balance(fwd_b, right_b)
@@ -573,14 +585,22 @@ func _wheelie(fwd_b: Vector3, right_b: Vector3) -> bool:
 	var speed := linear_velocity.dot(fwd_b)
 	if speed < 1.0:
 		return false
-	var target := WHEELIE_PITCH if in_pedal > 0.3 else MANUAL_PITCH * clampf(speed / 5.0, 0.3, 1.0)
-	target *= clampf(in_tilt, 0.0, 1.0)
 	var pitch := asin(clampf(fwd_b.dot(rear.normal), -1.0, 1.0))      # nose up relative to the ground
 	var rate := angular_velocity.dot(right_b)
-	var tq := 1500.0 * (target - pitch) - 260.0 * rate
-	# lifting the front takes a pull plus a pedal stroke; past the balance point
-	# the rider dabs the rear brake / leans forward (the controller pushes back)
-	apply_torque(right_b * clampf(tq, -1600.0, 1100.0))
+	var tilt := clampf(in_tilt, 0.0, 1.0)
+	var tq := 0.0
+	if front.contact or pitch < 0.15:
+		# getting the front up: a sharp pull back (plus a pedal stroke)
+		tq = WHEELIE_LIFT * tilt * (0.55 + 0.45 * pedal_effort())
+	else:
+		# riding it: holding back keeps leaning the rider back. Past the
+		# balance point (~35 deg) gravity takes over and you loop out, unless
+		# you ease off (let go of back) or dab the rear brake.
+		tq = WHEELIE_HOLD * tilt * clampf(1.0 - pitch / 1.0, 0.25, 1.0) + 120.0 * pedal_effort()
+	if not front.contact:
+		tq -= WHEELIE_BRAKE * in_brake                                   # rear brake snaps the front down
+	tq -= 110.0 * rate
+	apply_torque(right_b * tq)
 	return true
 
 
@@ -598,6 +618,20 @@ func _one_wheel_balance(fwd_b: Vector3, right_b: Vector3) -> void:
 	if excess != 0.0:
 		var pitch_rate := angular_velocity.dot(right_b)
 		apply_torque(right_b * (-one_wheel_recovery * excess - 60.0 * pitch_rate))
+
+
+## Turn-in: the rider points the bike where the bars say (kinematic bicycle
+## yaw rate v * tan(steer) / wheelbase) straight away, instead of waiting for
+## the tyres to build slip and the bike to lean first. The tyres and lean
+## catch up underneath, so it still carves and leans like a bike.
+func _yaw_assist(up_b: Vector3, fwd_b: Vector3) -> void:
+	var v_f := linear_velocity.dot(fwd_b)
+	if absf(v_f) < 1.0:
+		return
+	var wb: float = geo["wheelbase"]
+	var want := v_f * tan(steer_angle) / wb
+	var have := angular_velocity.dot(up_b)
+	apply_torque(up_b * clampf(YAW_ASSIST * (want - have), -YAW_ASSIST_MAX, YAW_ASSIST_MAX))
 
 
 func _lean_assist(up_b: Vector3, fwd_b: Vector3, strength := 1.0) -> void:
@@ -677,10 +711,17 @@ func _crash_check(up_b: Vector3, dt: float) -> void:
 		if bail_time > BAIL_RESPAWN:
 			reset_bike()
 		return
-	# the frame (not the tyres) hitting the ground or a jump's face
-	if get_contact_count() > 0 and (linear_velocity.length() > 2.5 or up_b.dot(Vector3.UP) < 0.5):
-		bail("hit the frame")
-		return
+	# the frame (not the tyres) on the ground or a jump's face: a brief
+	# scrape (a nose-heavy landing, a deep compression) is ridden out; staying
+	# down, or touching while the bike is on its side or upside down, is a crash
+	if get_contact_count() > 0:
+		frame_contact_time += dt
+		var on_side := absf(global_transform.basis.x.dot(Vector3.UP)) > sin(deg_to_rad(50.0))
+		if frame_contact_time > 0.15 or on_side or up_b.dot(Vector3.UP) < 0.3:
+			bail("hit the frame")
+			return
+	else:
+		frame_contact_time = 0.0
 	if up_b.dot(Vector3.UP) < 0.25:
 		upside_down_time += dt
 		if upside_down_time > 0.35 and (rear.contact or front.contact or get_contact_count() > 0):
