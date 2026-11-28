@@ -9,7 +9,7 @@ extends Node3D
 ## World: x = ORIGIN.x - v, z = ORIGIN.y - u (the line runs toward -Z).
 
 const DESIGN := "res://assets/big_line.json"
-const ORIGIN := Vector2(0.0, -120.0)
+const ORIGIN := Vector2(0.0, -200.0)
 const FINE := 0.375                 # cell size along the riding line and berm
 const COARSE := 1.5                 # cell size on the hill's big sides
 const TRACK_HALF := 2.0
@@ -46,6 +46,7 @@ func _ready() -> void:
 		j["win_pop"] = _window(j, float(D.get("pop", 0.0)))
 	_terrain()
 	_signs()
+	_wood()
 
 
 # ------------------------------------------------------------------ profile
@@ -81,23 +82,46 @@ func _build_profile() -> void:
 	var back := tan(deg_to_rad(60.0))
 	for src in D["jumps"]:
 		var j: Dictionary = src.duplicate()
+		var kind: String = j.get("kind", "double")
 		u += float(j["run"])
 		P.append(Vector2(u, ground(u)))
 		j["u0"] = u
-		var a0 := -atan(S)
-		var th := deg_to_rad(j["ang"])
-		var R := float(j["h"]) / ((cos(a0) - cos(th)) + S * (sin(th) - sin(a0)))
-		var yb := ground(u)
-		for i in range(1, 21):
-			var a := a0 + (th - a0) * i / 20.0
-			P.append(Vector2(u + R * (sin(a) - sin(a0)), yb + R * (cos(a0) - cos(a))))
-		var lip := P[P.size() - 1]
+		# the takeoff surface: dirt (part of the terrain) or timber (its own
+		# planks on posts, with the bare hill underneath)
+		var T := PackedVector2Array([Vector2(u, ground(u))])
+		if kind == "wood_drop":
+			# a level deck that starts flush with the hill (after a gentle
+			# compression) while the hill falls away under it; off the end
+			var a0 := -atan(S)
+			var rc := 12.0
+			T.append_array(_arc(u, ground(u), a0, 0.0, rc * ((cos(a0) - 1.0) + S * (-sin(a0)))))
+			var ds := T[T.size() - 1]
+			var flat := float(j["deck"]) - 2.0
+			for i in range(1, 13):
+				T.append(Vector2(ds.x + flat * i / 12.0, ds.y))
+			# a small kick at the end so the front doesn't drop off first
+			var kick := deg_to_rad(8.0)
+			var kr := 2.0 / sin(kick)
+			var de := T[T.size() - 1]
+			for i in range(1, 7):
+				var a := kick * i / 6.0
+				T.append(Vector2(de.x + kr * sin(a), de.y + kr * (1.0 - cos(a))))
+			j["ang"] = 8.0
+		else:
+			T.append_array(_arc(u, ground(u), -atan(S), deg_to_rad(j["ang"]), float(j["h"])))
+		var lip := T[T.size() - 1]
 		j["lip_u"] = lip.x
 		j["lip_y"] = lip.y
-		var ub := lip.x
-		while lip.y - (ub - lip.x) * back > ground(ub):
-			ub += 0.05
-		P.append(Vector2(ub, ground(ub)))
+		if kind.begins_with("wood"):
+			j["wood"] = T
+			P.append(Vector2(lip.x + 0.3, ground(lip.x + 0.3)))
+		else:
+			for i in range(1, T.size()):
+				P.append(T[i])
+			var ub := lip.x
+			while lip.y - (ub - lip.x) * back > ground(ub):
+				ub += 0.05
+			P.append(Vector2(ub, ground(ub)))
 		var kn_u: float = lip.x + float(j["gap"])
 		var kn_y: float = ground(kn_u) + float(j["hk"])
 		j["kn_u"] = kn_u
@@ -120,6 +144,17 @@ func _build_profile() -> void:
 		ys.append(p.y)
 	var br: Dictionary = D["berm"]
 	berm = {"c": Vector2(line_end, -float(br["r"])), "r": float(br["r"]), "wall": float(br["wall"])}
+
+
+## A curve rising from (u, y) at slope angle a0 up to angle a1, climbing h
+## above the hill under its end (the same transition as every takeoff).
+func _arc(u: float, y: float, a0: float, a1: float, h: float) -> PackedVector2Array:
+	var R := h / ((cos(a0) - cos(a1)) + S * (sin(a1) - sin(a0)))
+	var out := PackedVector2Array()
+	for i in range(1, 21):
+		var a := a0 + (a1 - a0) * i / 20.0
+		out.append(Vector2(u + R * (sin(a) - sin(a0)), y + R * (cos(a0) - cos(a))))
+	return out
 
 
 ## A landing shaped the way builders shape them: a short flat knuckle that
@@ -330,11 +365,26 @@ func _terrain() -> void:
 	var u_max: float = snap_u.call(line_end + float(berm["r"]) + 8.0)
 	var bv0 := -strip - c * ceilf((2.0 * float(berm["r"]) + 7.0 - strip) / c)
 	var reach := strip + c * ceilf((hw + 4.0 + float(D["deck"]["y"]) - strip) / c)
-	var fine_rects := [[u_min, bu0, -strip, strip], [bu0, u_max, bv0, strip]]
+	# fine mesh only where there's shape to it: the tower and roll-in, each
+	# jump from its takeoff to the end of its landing curve, and the berm;
+	# the plain run-ins between are flat slope and use the coarse grid
+	var spans := [[u_min, snap_u.call(float(D["deck"]["rollin"]) + 3.0)]]
+	for j in jumps:
+		var a0: float = snap_u.call(float(j["u0"]) - 3.0)
+		var a1: float = snap_u.call(float(j["curve_end"]) + 3.0)
+		if a0 <= spans[spans.size() - 1][1]:
+			spans[spans.size() - 1][1] = maxf(spans[spans.size() - 1][1], a1)
+		else:
+			spans.append([a0, a1])
+	var fine_rects := [[bu0, u_max, bv0, strip]]
 	var tris := PackedVector3Array()
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_patch(u_min, bu0, -strip, strip, FINE, [], tris, st)
+	for sp in spans:
+		var e: float = minf(sp[1], bu0)
+		if e > sp[0]:
+			_patch(sp[0], e, -strip, strip, FINE, [], tris, st)
+			fine_rects.append([sp[0], e, -strip, strip])
 	_patch(bu0, u_max, bv0, strip, FINE, [], tris, st)
 	_patch(cu0, u_max, -reach, reach, COARSE, fine_rects, tris, st)
 	st.index()                      # share vertices so the hill shades smoothly
@@ -391,3 +441,103 @@ func _signs() -> void:
 		lab.outline_size = 0
 		lab.position = to_world(u, v, base + 1.75) + Vector3(0, 0, 0.03)
 		add_child(lab)
+
+
+## Timber features: planks laid across the riding surface (each one a
+## collision box tilted to the local slope, so the tyres ride the actual
+## wood), stringers along both edges, and posts down to the hill.
+func _wood() -> void:
+	var plank_mat := StandardMaterial3D.new()
+	plank_mat.albedo_color = Color(0.62, 0.45, 0.28)
+	plank_mat.roughness = 0.85
+	plank_mat.vertex_color_use_as_albedo = true
+	var beam_mat := StandardMaterial3D.new()
+	beam_mat.albedo_color = Color(0.40, 0.29, 0.18)
+	beam_mat.roughness = 0.9
+	var half := 1.3
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242
+	for j in jumps:
+		if not j.has("wood"):
+			continue
+		var T: PackedVector2Array = j["wood"]
+		# resample the path every ~0.32 m so planks are evenly laid
+		var pts := PackedVector2Array([T[0]])
+		var acc := 0.0
+		for i in range(1, T.size()):
+			var a := T[i - 1]
+			var b := T[i]
+			var seg := a.distance_to(b)
+			var k := 1
+			while acc + seg >= 0.32 * k and seg > 0.0:
+				var f := (0.32 * k - acc) / seg
+				pts.append(a.lerp(b, clampf(f, 0.0, 1.0)))
+				k += 1
+			acc = fmod(acc + seg, 0.32)
+		pts.append(T[T.size() - 1])
+		var body := StaticBody3D.new()
+		body.name = "Wood_" + j["id"]
+		add_child(body)
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		var pm := BoxMesh.new()
+		pm.size = Vector3(half * 2.0, 0.05, 0.3)
+		mm.mesh = pm
+		mm.instance_count = pts.size() - 1
+		for i in range(1, pts.size()):
+			var a := pts[i - 1]
+			var b := pts[i]
+			var mid := (a + b) * 0.5
+			var ang := atan2(b.y - a.y, b.x - a.x)        # rising with u
+			var bas := Basis(Vector3.RIGHT, ang)
+			var n := bas * Vector3.UP
+			var xf := Transform3D(bas, to_world(mid.x, 0.0, mid.y) - n * 0.025)
+			var shade := rng.randf_range(0.82, 1.08)
+			mm.set_instance_transform(i - 1, xf)
+			mm.set_instance_color(i - 1, Color(shade, shade * rng.randf_range(0.95, 1.0), shade * 0.95))
+			var col := CollisionShape3D.new()
+			var box := BoxShape3D.new()
+			box.size = Vector3(half * 2.0, 0.05, maxf(a.distance_to(b), 0.05) + 0.02)
+			col.shape = box
+			col.transform = xf
+			body.add_child(col)
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.material_override = plank_mat
+		body.add_child(mmi)
+		# stringers along both edges, and posts every ~1.6 m down to the hill
+		for side in [-1.0, 1.0]:
+			for i in range(1, pts.size()):
+				var a := pts[i - 1]
+				var b := pts[i]
+				var mid := (a + b) * 0.5
+				var ang := atan2(b.y - a.y, b.x - a.x)
+				var beam := MeshInstance3D.new()
+				var bm := BoxMesh.new()
+				bm.size = Vector3(0.09, 0.24, a.distance_to(b) + 0.02)
+				beam.mesh = bm
+				beam.material_override = beam_mat
+				beam.transform = Transform3D(Basis(Vector3.RIGHT, ang), to_world(mid.x, side * (half + 0.03), mid.y - 0.14))
+				body.add_child(beam)
+			var next_post := pts[0].x + 0.4
+			for p in pts:
+				if p.x < next_post:
+					continue
+				next_post = p.x + 1.6
+				var hgt: float = p.y - 0.2 - ground(p.x)
+				if hgt < 0.15:
+					continue
+				var post := MeshInstance3D.new()
+				var pom := BoxMesh.new()
+				pom.size = Vector3(0.14, hgt, 0.14)
+				post.mesh = pom
+				post.material_override = beam_mat
+				post.position = to_world(p.x, side * (half - 0.05), ground(p.x) + hgt * 0.5)
+				body.add_child(post)
+				var pc := CollisionShape3D.new()
+				var pbx := BoxShape3D.new()
+				pbx.size = pom.size
+				pc.shape = pbx
+				pc.position = post.position
+				body.add_child(pc)

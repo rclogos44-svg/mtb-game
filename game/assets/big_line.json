@@ -1,10 +1,10 @@
 {
   "name": "Big line",
   "slope": 0.15,
-  "hill_top": 64.0,
+  "hill_top": 86.0,
   "hill_half_width": 7.0,
   "deck": {
-    "y": 68.0,
+    "y": 90.0,
     "len": 5.0,
     "rollin": 14.0
   },
@@ -16,7 +16,7 @@
       "run": 18.5,
       "h": 1.6,
       "ang": 25.0,
-      "gap": 12.2,
+      "gap": 10.6,
       "hk": 3.0,
       "land_ang": 22.0
     },
@@ -27,41 +27,73 @@
       "run": 12.0,
       "h": 2.0,
       "ang": 26.0,
-      "gap": 17.4,
-      "hk": 3.2,
+      "gap": 15.2,
+      "hk": 3.6,
       "land_ang": 24.0
+    },
+    {
+      "id": "W1",
+      "name": "Wood kicker",
+      "kind": "wood_kicker",
+      "run": 12.0,
+      "h": 1.8,
+      "ang": 30.0,
+      "gap": 21.0,
+      "hk": 4.0,
+      "land_ang": 27.0
     },
     {
       "id": "J3",
       "name": "Big double",
       "kind": "double",
-      "run": 20.0,
+      "run": 12.0,
       "h": 2.4,
       "ang": 28.0,
-      "gap": 20.1,
-      "hk": 3.6,
+      "gap": 23.7,
+      "hk": 4.2,
       "land_ang": 26.0
+    },
+    {
+      "id": "W2",
+      "name": "Wood drop",
+      "kind": "wood_drop",
+      "run": 12.0,
+      "deck": 18.0,
+      "gap": 13.2,
+      "hk": 3.6,
+      "land_ang": 18.0
     },
     {
       "id": "J4",
       "name": "Canyon gap",
       "kind": "double",
-      "run": 20.0,
+      "run": 12.0,
       "h": 2.6,
       "ang": 30.0,
-      "gap": 22.6,
-      "hk": 3.6,
+      "gap": 31.4,
+      "hk": 4.6,
       "land_ang": 28.0
     },
     {
       "id": "J5",
       "name": "Finale",
       "kind": "double",
-      "run": 54.0,
+      "run": 12.0,
       "h": 3.0,
       "ang": 32.0,
-      "gap": 22.2,
-      "hk": 4.2,
+      "gap": 33.2,
+      "hk": 4.6,
+      "land_ang": 28.0
+    },
+    {
+      "id": "W3",
+      "name": "Big wood kicker",
+      "kind": "wood_kicker",
+      "run": 12.0,
+      "h": 2.4,
+      "ang": 32.0,
+      "gap": 33.4,
+      "hk": 4.8,
       "land_ang": 28.0
     }
   ],

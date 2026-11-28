@@ -73,7 +73,9 @@ func _process(dt: float) -> void:
 	# bracket): in a flip the origin swings round a 1 m circle, the centre of
 	# mass just flies a smooth arc, so the camera stays steady
 	var center := t.origin + Vector3(0, 0.85, 0)
-	if target is RigidBody3D:
+	if target.has_method("focus_point"):
+		center = target.focus_point() + Vector3(0, -0.15, 0)
+	elif target is RigidBody3D:
 		center = t * (target as RigidBody3D).center_of_mass + Vector3(0, -0.15, 0)
 	var desired: Vector3
 	match mode:

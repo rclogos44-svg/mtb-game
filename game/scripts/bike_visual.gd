@@ -61,6 +61,8 @@ func _ready() -> void:
 						pose_tracks.append([ti, bone, ty])
 	_shadows($Rider)
 	_shadows(model)
+	bike.bailed_signal.connect(_start_bail)
+	bike.unbailed_signal.connect(_end_bail)
 
 
 func _shadows(n: Node) -> void:
@@ -78,6 +80,10 @@ static func uv(p) -> Vector2:
 	return Vector2(p[0], p[1])
 
 
+var attack := 0.0          # 0..1, how hard the rider is visibly sprinting
+var rock := 0.0            # rad, bike rocked under the rider while sprinting
+
+
 func _physics_process(dt: float) -> void:
 	# on the physics tick, so the bike's interpolation carries every part smoothly
 	if bike == null or bike.linkage == null:
@@ -85,6 +91,12 @@ func _physics_process(dt: float) -> void:
 	_rear()
 	_front()
 	_drivetrain(dt)
+	# sprinting: the bike rocks side to side under the rider with each stroke,
+	# pivoting about the tyres' contact line (the Visual origin is on it)
+	var want := bike.pedal_effort() if (bike.rear.contact and bike.cadence_rpm > 20.0 and not bike.bailed) else 0.0
+	attack = move_toward(attack, want, 3.0 * dt)
+	rock = attack * deg_to_rad(5.5) * sin(bike.crank_angle)
+	transform.basis = Basis(Vector3.BACK, rock)
 
 
 func _set_rot(name: String, angle: float, pos = null) -> void:
@@ -163,6 +175,8 @@ func _drivetrain(dt: float) -> void:
 	var lo_now := P + (lo_j - P).rotated(theta)
 	_chain("ChainTop", bb + Vector2(0, ring_r + 0.002), axle_now + Vector2(0, cog_r + 0.002))
 	_chain("ChainBot", bb + Vector2(0, -ring_r - 0.002), lo_now + Vector2(-0.003, -0.018))
+	if ragdoll:
+		return                       # the rider is off the bike, physics has him
 	# rider follows the crank
 	if pedal_anim and skel:
 		var t := fposmod(a, TAU) / TAU * anim_len
@@ -254,8 +268,15 @@ func _rider_body(dt: float) -> void:
 	# backflips are laid out (body stretched long and arched, arms and legs
 	# nearly straight); frontflips and spins are tucked
 	var lay := trick * maxf(trick_pitch, 0.0)
-	var tuck := trick - lay
+	# spins are tucked too, but less than flips
+	var spin_share := absf(trick_spin) / (absf(trick_spin) + absf(trick_pitch) + 0.001)
+	var tuck := (trick - lay) * lerpf(1.0, 0.6, spin_share)
 	target.y += -0.17 * tuck + 0.03 * lay
+	# hard pedalling: attack position, hips drop on every downstroke and sway
+	# against the bike, which rocks under the rider
+	var ca := bike.crank_angle
+	target.y += -0.03 * attack - 0.028 * attack * (0.5 - 0.5 * cos(2.0 * ca))
+	target.x += 0.03 * attack * sin(ca)
 	target.z += 0.08 * trick * trick_pitch + 0.03 * lay
 	var w := TAU * HIP_FREQ
 	var a := -w * w * (hip_off - target) - 2.0 * HIP_DAMP * w * hip_vel - extra * 0.55
@@ -302,7 +323,7 @@ func _rider_body(dt: float) -> void:
 		# shoulders lead a spin; the chest drops toward the bars in a tuck
 		var lay_s := trick * maxf(trick_pitch, 0.0)
 		var twist := Basis(Vector3.UP, bike.bar_angle * 0.6 + 0.45 * trick * trick_spin)
-		var fold := clampf(hip_off.y * 0.8, -0.2, 0.05) - 0.25 * (trick - lay_s) + 0.12 * lay_s
+		var fold := clampf(hip_off.y * 0.8, -0.2, 0.05) - 0.25 * (trick - lay_s) + 0.12 * lay_s - 0.16 * attack
 		for k in 16:
 			var sp := sp0
 			sp.basis = (twist * Basis(Vector3.RIGHT, fold) * sp0.basis).orthonormalized()
@@ -334,7 +355,7 @@ func _rider_body(dt: float) -> void:
 	for i in arm_bones.size():
 		var h: Transform3D = hands[i]
 		var sh_x := skel.get_bone_global_pose(arm_bones[i][0]).origin.x
-		var elbow_dir := Vector3(signf(sh_x) * 0.8, 0.0, 0.6)    # elbows out and back
+		var elbow_dir := Vector3(signf(sh_x) * (0.8 + 0.5 * attack), 0.0, 0.6)    # elbows out and back (wider when sprinting)
 		hand_miss = maxf(hand_miss, _two_bone(arm_bones[i], D * h.origin, D.basis * h.basis, elbow_dir, 0.5))
 
 
@@ -399,3 +420,103 @@ func _chain(name: String, a2: Vector2, b2: Vector2) -> void:
 	var basis := Basis.looking_at(d.normalized(), Vector3.RIGHT.cross(d.normalized()).normalized())
 	basis.z *= d.length()
 	parts[name].transform = Transform3D(basis, a)
+
+
+# ------------------------------------------------------------------ bails
+## Ragdoll: on a crash every body part becomes a capsule on the real skeleton,
+## joined where the joints are (knees and elbows only bend one way), thrown
+## off with the bike's speed. It collides with the world but not the bike.
+var ragdoll: PhysicalBoneSimulator3D
+const RAG := [
+	# bone, radius, length (along the bone), joint, mass
+	["hips", 0.15, 0.22, "root", 14.0],
+	["spine", 0.14, 0.18, "cone", 9.0],
+	["chest", 0.16, 0.22, "cone", 13.0],
+	["head", 0.15, 0.0, "cone", 6.0],
+	["upperarm.R", 0.055, 0.30, "cone", 2.5],
+	["forearm.R", 0.048, 0.30, "hinge", 2.0],
+	["upperarm.L", 0.055, 0.30, "cone", 2.5],
+	["forearm.L", 0.048, 0.30, "hinge", 2.0],
+	["thigh.R", 0.085, 0.43, "cone", 8.0],
+	["shin.R", 0.065, 0.47, "hinge", 4.5],
+	["thigh.L", 0.085, 0.43, "cone", 8.0],
+	["shin.L", 0.065, 0.47, "hinge", 4.5],
+]
+
+
+func _start_bail(vel: Vector3) -> void:
+	if skel == null or ragdoll:
+		return
+	attack = 0.0
+	transform.basis = Basis()
+	ragdoll = PhysicalBoneSimulator3D.new()
+	skel.add_child(ragdoll)
+	for r in RAG:
+		var pb := PhysicalBone3D.new()
+		pb.name = "Rag_" + r[0]
+		pb.bone_name = r[0]
+		var cs := CollisionShape3D.new()
+		var length: float = r[2]
+		if length <= 0.0:
+			var sp := SphereShape3D.new()
+			sp.radius = r[1]
+			cs.shape = sp
+			length = 0.2                                  # head: sphere above the neck
+		else:
+			var cap := CapsuleShape3D.new()
+			cap.radius = r[1]
+			cap.height = maxf(length, 2.0 * r[1] + 0.01)
+			cs.shape = cap
+		pb.add_child(cs)
+		# bones point along +Y: put the body halfway along, joint at the bone's head
+		pb.body_offset = Transform3D(Basis(), Vector3(0.0, length * 0.5, 0.0))
+		pb.joint_offset = Transform3D(Basis(), Vector3(0.0, -length * 0.5, 0.0))
+		pb.mass = r[4]
+		pb.friction = 0.8
+		pb.bounce = 0.05
+		pb.linear_damp = 0.05
+		pb.angular_damp = 1.5
+		pb.collision_layer = 2
+		pb.collision_mask = 1
+		match r[3]:
+			"root":
+				pb.joint_type = PhysicalBone3D.JOINT_TYPE_NONE
+			"hinge":
+				pb.joint_type = PhysicalBone3D.JOINT_TYPE_HINGE
+				pb.set("joint_constraints/angular_limit_enabled", true)
+				pb.set("joint_constraints/angular_limit_upper", 0.0)
+				pb.set("joint_constraints/angular_limit_lower", -140.0)
+			_:
+				pb.joint_type = PhysicalBone3D.JOINT_TYPE_CONE
+				pb.set("joint_constraints/swing_span", 50.0)
+				pb.set("joint_constraints/twist_span", 35.0)
+		ragdoll.add_child(pb)
+		pb.add_collision_exception_with(bike)
+	ragdoll.physical_bones_start_simulation()
+	# thrown off at the bike's speed (and a little up and forward)
+	await get_tree().physics_frame
+	if ragdoll == null:
+		return
+	for pb in ragdoll.get_children():
+		if pb is PhysicalBone3D:
+			pb.linear_velocity = vel * 0.95 + Vector3.UP * 0.8
+
+
+func _end_bail() -> void:
+	if ragdoll:
+		ragdoll.physical_bones_stop_simulation()
+		ragdoll.queue_free()
+		ragdoll = null
+	if skel:
+		skel.reset_bone_poses()
+	hip_off = Vector3.ZERO
+	hip_vel = Vector3.ZERO
+	trick = 0.0
+
+
+## World point for the camera while the rider is ragdolling.
+func ragdoll_focus() -> Variant:
+	if ragdoll == null:
+		return null
+	var hips := ragdoll.get_node_or_null("Rag_hips") as Node3D
+	return hips.global_position if hips else null

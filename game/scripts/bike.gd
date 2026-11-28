@@ -19,6 +19,8 @@ const REAR_UNSPRUNG := 4.5        # kg at the axle: wheel, tyre, cassette, part 
 const FRONT_UNSPRUNG := 3.5       # kg: wheel, tyre, fork lowers
 const WHEEL_SUBSTEPS := 8
 const RIDER_LEG_DAMPING := 3200.0
+const BAIL_RESPAWN := 3.0         # s before you're put back after a crash
+const SPIN_OUT := 13.2            # m/s (~47 km/h): faster than this you can't pedal
 const BOTTOM_OUT_DAMP := 9000.0   # N per m/s at full travel
 const PUMP_GAIN := 0.35           # pumping adds this share of gravity down the back of each bump
 const WHEELIE_PITCH := deg_to_rad(30.0)   # pedalling wheelie, just short of the balance point (~35)
@@ -94,6 +96,11 @@ var in_hop := false
 var in_tilt := 0.0         ## +1 = lean back / nose up (wheelie, backflip), -1 = forward
 var gear := 0              ## index into CASSETTE
 var wheelie := false       ## front up on purpose
+var bailed := false        ## crashed: rider off, waiting to respawn
+var bail_time := 0.0
+var bail_reason := ""
+signal bailed_signal(velocity: Vector3)
+signal unbailed_signal
 ## Set to a Callable(bike, time) -> Dictionary to drive the bike without input (tests).
 var autopilot: Callable
 
@@ -155,6 +162,8 @@ func _ready() -> void:
 	center_of_mass = Vector3(0.0, 1.0, 0.0)
 	inertia = Vector3(14.0, 9.0, 11.0)        # pitch, yaw, roll (kg m^2)
 	can_sleep = false
+	contact_monitor = true          # the frame touching anything = a crash
+	max_contacts_reported = 4
 	linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
 	angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
 	linear_damp = 0.0
@@ -279,6 +288,10 @@ func _physics_process(dt: float) -> void:
 	else:
 		if air_time > 0.12:
 			absorb_time = 0.6
+			# landed way off the ground's angle: that's a crash, not a landing
+			var n_land := (rear.normal if rear.contact else front.normal)
+			if air_time > 0.3 and up_b.dot(n_land) < cos(deg_to_rad(62.0)):
+				bail("bad landing")
 		air_time = 0.0
 	if absorb_time > 0.0:
 		absorb_time -= dt
@@ -296,6 +309,10 @@ func _physics_process(dt: float) -> void:
 			# ...and as the suspension pushes back, the legs stay soft and keep
 			# the weight on the bike instead of letting it spring off the ground
 			apply_central_force(gn * maxf(v_in * RIDER_LEG_DAMPING * 0.8, -0.9 * mass * GRAV))
+	if bailed:
+		# rider's gone: the bike just tumbles on its tyres and frame
+		_crash_check(up_b, dt)
+		return
 	if both and not wheelie:
 		_pump(fwd_b)
 	if grounded:
@@ -315,8 +332,8 @@ func _physics_process(dt: float) -> void:
 	# aerodynamic drag: rider + bike CdA ~0.55 m^2 sitting up and pedalling,
 	# ~0.40 tucked low when coasting at speed (as on a fast run-in)
 	var v := linear_velocity
-	var tuck := clampf((v.length() - 8.0) / 4.0, 0.0, 1.0) * (1.0 - in_pedal)
-	var cda := lerpf(0.55, 0.40, tuck)
+	var tuck := clampf((v.length() - 8.0) / 4.0, 0.0, 1.0) * (1.0 - pedal_effort())
+	var cda := lerpf(0.55, 0.36, tuck)
 	apply_central_force(-0.5 * 1.2 * cda * v.length() * v)
 	_hop(grounded, up_b, fwd_b, com_g, dt)
 	_cranks(dt)
@@ -460,8 +477,7 @@ func _wheel_step(w: Wheel, axle_ext: Vector3, sus_axis: Vector3, wheel_axis: Vec
 	var fy := clampf(w.fy, -lim, lim)
 	var fx := -signf(v_long) * minf(0.012 * N, absf(v_long) * m_eff / dt)       # rolling resistance
 	if is_rear and in_pedal > 0.0:
-		var cadence_fade := 1.0 - clampf((cadence_rpm - 115.0) / 35.0, 0.0, 1.0)
-		fx += minf(max_drive_force, max_power / maxf(absf(v_long), 0.6)) * in_pedal * cadence_fade
+		fx += minf(max_drive_force, max_power / maxf(absf(v_long), 0.6)) * pedal_effort()
 	if in_brake > 0.0:
 		var share := 0.55 if not is_rear else 0.45
 		var fb := brake_force * share * 2.0 * in_brake
@@ -633,10 +649,18 @@ func cog_teeth() -> int:
 	return CASSETTE[gear]
 
 
+## How hard the rider can actually pedal: full up to about 43 km/h, fading
+## out by SPIN_OUT (in the biggest gear his legs can't spin any faster), so
+## past that holding pedal does nothing and he tucks and coasts instead.
+func pedal_effort() -> float:
+	var v := linear_velocity.length()
+	return in_pedal * (1.0 - clampf((v - SPIN_OUT + 1.2) / 1.2, 0.0, 1.0))
+
+
 func _cranks(dt: float) -> void:
 	_shift()
 	var ratio := float(cog_teeth()) / float(geo["chainring_teeth"])
-	if in_pedal > 0.05 and rear.contact and rear.omega > 0.0:
+	if pedal_effort() > 0.05 and rear.contact and rear.omega > 0.0:
 		var w := rear.omega * ratio
 		crank_angle += w * dt
 		cadence_rpm = w * 60.0 / TAU
@@ -648,12 +672,44 @@ func _cranks(dt: float) -> void:
 
 
 func _crash_check(up_b: Vector3, dt: float) -> void:
+	if bailed:
+		bail_time += dt
+		if bail_time > BAIL_RESPAWN:
+			reset_bike()
+		return
+	# the frame (not the tyres) hitting the ground or a jump's face
+	if get_contact_count() > 0 and (linear_velocity.length() > 2.5 or up_b.dot(Vector3.UP) < 0.5):
+		bail("hit the frame")
+		return
 	if up_b.dot(Vector3.UP) < 0.25:
 		upside_down_time += dt
-		if upside_down_time > 1.5:
-			reset_bike()
+		if upside_down_time > 0.35 and (rear.contact or front.contact or get_contact_count() > 0):
+			bail("upside down")
 	else:
 		upside_down_time = 0.0
+
+
+## Crash: the rider comes off (the Visual turns him into a ragdoll), the bike
+## carries on tumbling, and after a few seconds you're back at the last start.
+func bail(why := "") -> void:
+	if bailed or sim_time < 0.5:
+		return
+	bailed = true
+	bail_time = 0.0
+	bail_reason = why
+	hop_charge = 0.0
+	wheelie = false
+	bailed_signal.emit(linear_velocity)
+
+
+## Where the camera should look: the rider while he's tumbling, else the bike.
+func focus_point() -> Vector3:
+	var vis := get_node_or_null("Visual")
+	if bailed and vis and vis.has_method("ragdoll_focus"):
+		var p: Variant = vis.ragdoll_focus()
+		if p != null:
+			return p
+	return global_transform * center_of_mass
 
 
 func reset_bike(xform := Transform3D()) -> void:
@@ -693,10 +749,23 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		gear = 0
 		wheelie = false
 		upside_down_time = 0.0
+		sim_time = 0.0
+		if bailed:
+			bailed = false
+			unbailed_signal.emit()
 		_reset_pending = false
 
 
 func _read_input() -> void:
+	if bailed:
+		in_pedal = 0.0
+		in_brake = 0.0
+		in_steer = 0.0
+		in_hop = false
+		in_tilt = 0.0
+		if not autopilot.is_valid() and Input.is_action_just_pressed("reset"):
+			reset_bike()
+		return
 	if autopilot.is_valid():
 		var c: Dictionary = autopilot.call(self, sim_time)
 		in_pedal = c.get("pedal", 0.0)

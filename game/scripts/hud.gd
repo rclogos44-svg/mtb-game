@@ -9,6 +9,7 @@ var label: Label
 var bars := {}
 var help: Label
 var speedo: Control
+var bail_label: Label
 
 
 func _ready() -> void:
@@ -55,6 +56,15 @@ func _ready() -> void:
 	help.visible = not compact
 	if compact:
 		panel.position = Vector2(40, 30)
+	bail_label = Label.new()
+	bail_label.text = "BAIL!"
+	bail_label.add_theme_font_size_override("font_size", 72)
+	bail_label.add_theme_color_override("font_color", Color(1.0, 0.55, 0.3))
+	bail_label.add_theme_color_override("font_outline_color", Color(0.1, 0.08, 0.06))
+	bail_label.add_theme_constant_override("outline_size", 12)
+	bail_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bail_label.visible = false
+	add_child(bail_label)
 	speedo = Control.new()
 	speedo.set_script(load("res://scripts/speedometer.gd"))
 	speedo.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -73,6 +83,11 @@ func _process(_dt: float) -> void:
 	# (the thumbs own the bottom corners, the buttons the top right)
 	speedo.position = Vector2(46.0, 196.0) if compact else vs - speedo.size - Vector2(24, 24)
 	speedo.set_speed(bike.speed_kmh(), "gear %d" % (bike.gear + 1), _dt)
+	bail_label.visible = bike.bailed
+	if bike.bailed:
+		bail_label.size = Vector2(vs.x, 100)
+		bail_label.position = Vector2(0, vs.y * 0.28)
+		bail_label.text = "BAIL!" if bike.bail_time < 1.4 else "back in %d..." % int(ceil(Bike.BAIL_RESPAWN - bike.bail_time))
 	var rt := bike.rear.travel * 1000.0
 	var ft := bike.front.travel * 1000.0
 	if compact:

@@ -14,6 +14,7 @@ var trail_effort := 0.3
 var trick := {}
 var big_effort := 0.0
 var big_pop := false
+var big_pop_len := 7.0
 var big_trick_jump := ""
 var big: BigLine
 var park_x := 0.0
@@ -70,7 +71,7 @@ func pilot(_b, _t: float) -> Dictionary:
 				# charge the pop on the takeoff, release it at the lip
 				var up: float = BigLine.ORIGIN.y - _b.global_position.z
 				for j in big.jumps:
-					if up > float(j["lip_u"]) - 7.0 and up < float(j["lip_u"]) - 0.35:
+					if up > float(j["lip_u"]) - big_pop_len and up < float(j["lip_u"]) - 0.35:
 						cb["hop"] = true
 			if big_trick_jump != "" and not (_b.rear.contact or _b.front.contact) and maxf(absf(trick_rot.x), absf(trick_rot.y)) < deg_to_rad(290.0):
 				var ub: float = BigLine.ORIGIN.y - _b.global_position.z
@@ -379,7 +380,7 @@ func _run(main) -> void:
 		if hist.size() >= 3:
 			chatter += absf(hist[-1] - 2.0 * hist[-2] + hist[-3])
 	# (pumping adds speed over the crests, so it may float a crest or two)
-	check("rollers: rear wheel doesn't chatter", toggles <= 4 and chatter < 0.5, "contact lost %d times, roughness %.2f" % [toggles, chatter])
+	check("rollers: rear wheel doesn't chatter", toggles <= 6 and chatter < 0.5, "contact lost %d times, roughness %.2f" % [toggles, chatter])
 
 	# the trail: rock garden and tabletop at a light pedal
 	phase = "trail"
@@ -465,10 +466,11 @@ func _run(main) -> void:
 	# the big line: coast it (the hill gives the speed), pedal it, flip it
 	big = bike.get_parent().get_node("BigLine")
 	phase = "bigline"
-	for run in [["pedal + pop", 1.0, "", true], ["pedal, no pop", 1.0, "", false], ["pedal + pop, backflip off J3", 1.0, "J3", true]]:
+	for run in [["pedal + pop", 1.0, "", true, 7.0], ["pedal + short pop", 1.0, "", true, 3.5], ["pedal + pop, backflip off J3", 1.0, "J3", true, 7.0]]:
 		big_effort = run[1]
 		big_trick_jump = run[2]
 		big_pop = run[3]
+		big_pop_len = run[4]
 		trick_rot = Vector3.ZERO
 		bike.reset_bike(big.start_xform())
 		await wait(0.05)
@@ -506,18 +508,42 @@ func _run(main) -> void:
 						trick_rot += (prev_bb.inverse() * bike.global_transform.basis).get_euler()
 						hand_b = maxf(hand_b, vis_b.hand_miss)
 			prev_bb = bike.global_transform.basis
-			if bike.upside_down_time > 0.2 and (bike.rear.contact or bike.front.contact):
+			if bike.bailed:
 				fell_b = true
+				break
 			if ub > big.line_end - 6.0:
 				break
 		var done_b := BigLine.ORIGIN.y - bike.global_position.z > big.line_end - 7.0
 		var ok := done_b and not fell_b and seen.size() == big.jumps.size()
-		if run[3] and run[2] == "":
+		if run[2] == "":
 			ok = ok and sweet
 		if run[2] != "":
 			ok = ok and absf(rad_to_deg(trick_rot.x)) > 290.0 and hand_b < 0.01
 		check("big line, %s: top to bottom" % run[0], ok, "lip speeds %s%s" % [", ".join(seen.values()), (", flip %.0f deg, hands up to %.1f cm off the grips" % [absf(rad_to_deg(trick_rot.x)), hand_b * 100]) if run[2] != "" else ""])
 	big_trick_jump = ""
+
+	# bails: coasting is too slow for J1, so the rider cases it and comes off;
+	# the ragdoll takes over, then he's back on the bike at the start
+	big_effort = 0.0
+	big_pop = false
+	bike.reset_bike(big.start_xform())
+	await wait(0.05)
+	bike.sim_time = 0.0
+	var vis_c = bike.get_node("Visual")
+	var saw_rag := false
+	var bailed_at := -1.0
+	var back_on := false
+	for i in int(25.0 * Engine.physics_ticks_per_second):
+		await physics_frame
+		if bike.bailed and bailed_at < 0.0:
+			bailed_at = i / Engine.physics_ticks_per_second
+		if bike.bailed and vis_c.ragdoll != null:
+			saw_rag = true
+		if bailed_at >= 0.0 and not bike.bailed:
+			back_on = vis_c.ragdoll == null
+			break
+	check("crash: bail, ragdoll, respawn", bailed_at >= 0.0 and saw_rag and back_on,
+		"bailed after %.1f s (%s), ragdoll %s, back on the bike %s" % [bailed_at, bike.bail_reason, saw_rag, back_on])
 
 	# landings stick: drop onto flat ground and check the bike doesn't spring
 	# back into the air

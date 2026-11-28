@@ -125,17 +125,27 @@ flat-out overshoots to the bottom, like a real tabletop.
 
 ## The big line
 
-`game/scripts/big_line.gd` builds a 68 m start tower on a 15% hillside with
-five huge jumps (12 m to 23 m gaps, up to ~7 m of air), a berm and a
-run-out, behind the rollers. Press 3 (or P) to drop in.
+`game/scripts/big_line.gd` builds a 90 m start tower on a 15% hillside, 200 m
+out from the spawn, with eight features: dirt jumps J1-J5 and timber W1 (a
+plank kicker), W2 (a deck on stilts that the hill falls away under, with a
+small kick, onto a long matched landing) and W3 (a big plank kicker), then a
+berm and run-out. Press 3 (or P) to drop in. Timber planks are real riding
+surfaces (each a collision box along the curve), on posts down to the hill.
 
 Ride it pedalling and pop every lip (hold Space up the takeoff, let go at the
-top): each gap was sized by riding the line in the game that way until every
-jump touched down about 40% of the way down its landing. Pedalling without a
-pop also rides clean (landing nearer the knuckle); coasting is too slow.
+top): every gap was sized by riding the line in the game that way until each
+feature touched down about 40% of the way down its landing; a short pop lands
+them too. Gaps grow with speed, from 10.6 m to 33 m. The design lives in
+`game/assets/big_line.json`, read by both the game and the blueprint
+(`design/big_line_blueprint.html`).
 
-Landings are shaped like built ones: a flat knuckle that rolls over into the
-landing angle, a straight steep part, then a curve whose slope eases evenly
-into the trail. The design lives in `game/assets/big_line.json`, which the
-blueprint (`design/big_line_blueprint.html`) reads too; both build the same
-profile and fly the rider over it with air drag to get each speed window.
+## Bails and speed
+
+* Crash (frame hits the ground or a jump face, land more than ~60 deg off,
+  end up upside down) and the rider bails: his skeleton becomes a ragdoll
+  (capsules with real joint limits), the bike tumbles on, the camera follows
+  him, and you're back at the last start after 3 s.
+* Pedalling spins out at ~47 km/h; past that the rider tucks and coasts.
+  Tucked, drag drops from CdA 0.55 to 0.36, so hills carry real speed.
+* Sprinting animation: the bike rocks under the rider with each stroke, his
+  hips drive down on every downstroke, elbows out, chest low.
