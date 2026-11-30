@@ -588,13 +588,19 @@ func _air_control(up_b: Vector3, fwd_b: Vector3, right_b: Vector3) -> void:
 func _pump(fwd_b: Vector3) -> void:
 	var v := linear_velocity
 	var speed := v.length()
-	if speed < 2.0 or speed > 8.0:          # it gains speed, it doesn't make you fly downhill
+	if speed < 2.0 or speed > 14.0:
 		return
 	var n := (rear.normal + front.normal).normalized()
 	var down_slope := -(Vector3.DOWN - n * Vector3.DOWN.dot(n)).dot(v.normalized())
-	# down_slope < 0 means the ground falls away ahead (sin of the slope)
-	if down_slope < -0.05:
-		apply_central_force(v.normalized() * mass * GRAV * PUMP_GAIN * -down_slope)
+	# down_slope < 0 means the ground falls away ahead (sin of the slope).
+	# Up to 8 m/s any downslope (rollers, pump track). Faster, only steep faces
+	# (a jump's landing, past ~20 deg): a dirt jumper pumps every landing to
+	# carry speed into the next lip, but it shouldn't push you down a trail.
+	var k := 1.0
+	if speed > 8.0:
+		k = clampf((-down_slope - 0.30) / 0.15, 0.0, 1.0) * clampf((14.0 - speed) / 3.0, 0.0, 1.0)
+	if down_slope < -0.05 and k > 0.0:
+		apply_central_force(v.normalized() * mass * GRAV * PUMP_GAIN * -down_slope * k)
 
 
 ## Wheelies and manuals: holding up shifts the rider back and lifts the front

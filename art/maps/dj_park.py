@@ -26,7 +26,9 @@ ROOT = os.path.join(HERE, "..", "..")
 G = 9.81
 AIR_K = 0.5 * 1.2 * 0.5 / 90.0          # drag in the air (as mapgen)
 POP = 2.2                               # m/s of pop the landings are sized for (the rider pops hard: launches come out ~12 deg steeper than the lip)
+LAUNCH_BIAS = 0.5                       # m: with a measured launch, the bike still lands a little short of the point mass
 SHORT_BIAS = 1.4                        # m: rides land this much shorter than the model (fitted to the bike)
+MIN_GAP = 2.0
 TROUGH = 0.75                           # gaps: how far below the lip-knuckle line the floor is
 COM_H = 0.95                            # centre of mass above the tyres' contact line (m)
 LAND_AT = 0.55                          # touchdown this far down the landing (knuckle -> end)
@@ -65,8 +67,8 @@ def landing_profile(hk, land_ang=None):
         land_ang = min(39 + 2.5 * hk, 45)
     th = math.radians(land_ang)
     tp = math.tan(th)
-    KF, RK = 0.45, 1.5
-    RT = min(4.5, 0.6 * hk / (1 - math.cos(th)))       # the transition uses at most 60% of the height
+    KF, RK = 0.45, 1.2
+    RT = min(10.0, 0.72 * hk / (1 - math.cos(th)))     # a sweeping transition (at speed a tight one bottoms you out)
     us = [-hk / math.tan(BACK), 0.0, KF]
     ys = [0.0, hk, hk]
     for i in range(1, 9):                               # roll-over
@@ -234,7 +236,7 @@ class Park:
         turn = math.radians(f.get("turn", 0.0))
         psi_l = psi + turn
         dl = hdir(psi_l)
-        hk = h + f.get("up", 0.0) + (0.35 if kind in ("double", "hip", "transfer") else 0.0)
+        hk = h + f.get("up", 0.0) + (0.25 + 0.15 * h if kind in ("double", "hip", "transfer") else 0.0)
         if kind == "table":
             hk = h - 0.05
         lu, ly, lend, s0, s1 = landing_profile(hk)
@@ -245,8 +247,10 @@ class Park:
             ly = np.array([0.0, hk, hk - deck * math.tan(math.radians(6))])
             lend, s0, s1 = deck, 0.6, deck - 0.8
         u_t = s0 + LAND_AT * (s1 - s0) if kind != "stepup" else 0.4 * deck
-        u_t += SHORT_BIAS       # the bike touches down this much shorter than the point-mass flight (measured)
+        u_t += (SHORT_BIAS if "launch" not in f else LAUNCH_BIAS) + f.get("land_shift", 0.0)
         v = f["v"] / 3.6
+        # measured launch off this lip (speed km/h, angle deg, pop already in it), once ridden
+        fl_v, fl_a, fl_p = (f["launch"][0] / 3.6, f["launch"][1], 0.0) if "launch" in f else (v, ang, POP)
 
         def land_surface(K):
             def surf(px, pz):
@@ -265,21 +269,21 @@ class Park:
         for _ in range(30):
             tdx, tdz = lip[0] + dv[0] * D, lip[1] + dv[1] * D
             K = (tdx - dl[0] * u_t, tdz - dl[1] * u_t)
-            if kind == "table":
-                break
-            r = self.fly(lip, psi, ang, v, POP, land_surface(K))
+            r = self.fly(lip, psi, fl_a, fl_v, fl_p, land_surface(K))
             if r is None:
                 break
             got = (r["x"] - lip[0]) * dv[0] + (r["z"] - lip[1]) * dv[1]
             if abs(got - D) < 0.01:
                 break
             D += 0.7 * (got - D)
+        # never closer than MIN_GAP past the lip: a landing must not stand in front of its own takeoff
+        gl = (K[0] - lip[0]) * dv[0] + (K[1] - lip[1]) * dv[1]
+        if gl < MIN_GAP:
+            K = (K[0] + dv[0] * (MIN_GAP - gl), K[1] + dv[1] * (MIN_GAP - gl))
         if kind == "table":
-            # table: knuckle right after a flat deck; length chosen like a double's gap
-            K = (lip[0] + dv[0] * f.get("deck", 2.5), lip[1] + dv[1] * f.get("deck", 2.5))
-            # fill the deck between lip and knuckle
-            du = np.array([0.0, f.get("deck", 2.5)])
-            self.stamp_profile(lip[0], lip[1], psi, np.array([-0.05, du[1] + 0.05]), np.array([h, hk]), TO_W, "deck")
+            # table: sized like a double, with the gap filled in as a flat deck you can case
+            dk_len = max((K[0] - lip[0]) * dv[0] + (K[1] - lip[1]) * dv[1], 0.5)
+            self.stamp_profile(lip[0], lip[1], psi, np.array([-0.05, dk_len + 0.05]), np.array([h, hk]), TO_W, "deck")
         meta = {"id": f["id"] + "L", "name": f["name"] + " landing", "hk": round(hk, 2), "line": line}
         self.stamp_profile(K[0], K[1], psi_l, lu, ly, LAND_W, "landing", meta)
         if kind in ("double", "hip", "stepup"):
@@ -296,7 +300,7 @@ class Park:
                "turn": f.get("turn", 0.0), "v_lip": f["v"],
                "lip": [round(lip[0], 2), round(lip[1], 2), round(lip[2], 2)], "knuckle": [round(K[0], 2), round(K[1], 2)],
                "gap": round(math.hypot(K[0] - lip[0], K[1] - lip[1]), 2) if kind != "table" else 0.0}
-        r = self.fly(lip, psi, ang, v, POP, surf)
+        r = self.fly(lip, psi, fl_a, fl_v, fl_p, surf)
         if r:
             rec.update({"air": round(r["t"], 2), "apex": round(r["apex"], 2), "td": [round(r["x"], 2), round(r["z"], 2)]})
 
@@ -406,19 +410,32 @@ class Park:
         return (x + dv[0] * us[-1], z + dv[1] * us[-1])
 
     def start_deck(self):
+        """The start deck, plus any taller towers on it (the Pro line drops in from
+        its own), each with steep sides and a long ramp up the back."""
         dk = self.d["deck"]
         X, Z = self.grid.X, self.grid.Z
+        for k, pl in enumerate([dk] + dk.get("towers", [])):
+            h = pl["h"]
+            bs = pl.get("back_slope", dk["back_slope"])
+            inx = np.clip(np.minimum(X - pl["x0"], pl["x1"] - X), None, 0)
+            inz_back = Z - pl["z0"]
+            y = np.where(inz_back < 0, h + inz_back * bs, h)                 # long ramp up the back
+            y = y + np.minimum(inx, 0) * 1.4                                 # steep sides
+            y = np.where(Z > pl["z1"], -100.0, y)
+            self.H = np.maximum(self.H, y)
+            self.dirt = np.maximum(self.dirt, (y > 0.05) * 1.0)
+            self.parts.append({"kind": "deck", "name": "Start deck" if k == 0 else pl.get("name", "Tower"), "h": h,
+                               "poly": [[pl["x0"], pl["z0"]], [pl["x1"], pl["z0"]], [pl["x1"], pl["z1"]], [pl["x0"], pl["z1"]]],
+                               "back": [[pl["x0"], pl["z0"] - h / bs], [pl["x1"], pl["z0"] - h / bs]]})
+
+    def start_h(self, line_x):
+        """Height of the platform a line drops in from."""
+        dk = self.d["deck"]
         h = dk["h"]
-        inx = np.clip(np.minimum(X - dk["x0"], dk["x1"] - X), None, 0)
-        inz_back = Z - dk["z0"]
-        y = np.where(inz_back < 0, h + inz_back * dk["back_slope"], h)   # long ramp up the back
-        y = y + np.minimum(inx, 0) * 1.4                                  # steep sides
-        y = np.where(Z > dk["z1"], -100.0, y)
-        self.H = np.maximum(self.H, y)
-        self.dirt = np.maximum(self.dirt, (y > 0.05) * 1.0)
-        self.parts.append({"kind": "deck", "name": "Start deck", "h": h,
-                           "poly": [[dk["x0"], dk["z0"]], [dk["x1"], dk["z0"]], [dk["x1"], dk["z1"]], [dk["x0"], dk["z1"]]],
-                           "back": [[dk["x0"], dk["z0"] - h / dk["back_slope"]], [dk["x1"], dk["z0"] - h / dk["back_slope"]]]})
+        for t in dk.get("towers", []):
+            if t["x0"] <= line_x <= t["x1"]:
+                h = max(h, t["h"])
+        return h
 
 
 def build(d):
@@ -435,7 +452,11 @@ def build(d):
             deferred.append(ln)
             continue
         x, z, psi = ln["x"], dk["z1"], 0.0
-        path = [[x, dk["z0"] + 3.0], [x, z]]
+        z_back = dk["z0"]
+        for t in dk.get("towers", []):
+            if t["x0"] <= x <= t["x1"]:
+                z_back = t["z0"]
+        path = [[x, z_back + 3.0], [x, z]]
         lip_list = []
         deck_y = 0.0
         for f in ln["features"]:
@@ -513,6 +534,11 @@ def build(d):
                 tj = jumps[f["before"]]
                 sx, sz = tj["start"]
                 # ease across to the target line, arriving lined up 6 m before its takeoff
+                # run straight on between the lines, then ease across in the last 20 m
+                zs = sz - 20.0
+                while z < zs - 1.0:
+                    z += 2.0
+                    path.append([x, z])
                 p0 = np.array([x, z])
                 p3 = np.array([sx, sz])
                 d0 = hdir(psi)
@@ -574,7 +600,7 @@ def route_points(P, ids, d):
         lipd.append({"lip": float(i), "kn": float(i) + max(J["gap"], 0.5), "end": float(i) + max(J["gap"], 0.5) + 5.0,
                      "name": J["name"], "t": "table" if J["t"] == "table" else "double", "id": jid,
                      "v_lip": J["v_lip"], "v_app": None, "win0": J.get("win0"), "win1": J.get("win1"),
-                     "knx": J["knuckle"][0], "knz": J["knuckle"][1]})
+                     "knx": J["knuckle"][0], "knz": J["knuckle"][1], "lx": J["lip"][0], "lz": J["lip"][1]})
     return out, lipd
 
 
@@ -650,13 +676,13 @@ def outputs(d, P, preview=None):
         if "from" in ln:
             continue
         x = ln["x"] + 2.6
-        signs.append({"x": x, "y": dk["h"], "z": dk["z1"] - 2.5, "yaw": round(mg.yaw_of(0, -1), 3),
+        signs.append({"x": x, "y": P.start_h(ln["x"]), "z": dk["z1"] - 2.5, "yaw": round(mg.yaw_of(0, -1), 3),
                       "boards": [{"text": ln["name"].upper(), "sub": ln["level"].split(":")[0], "color": ln["color"], "dir": 0}]})
     starts = {}
     for ln in d["lines"]:
         if "from" in ln:
             continue
-        starts[ln["id"]] = {"x": ln["x"], "y": dk["h"], "z": dk["z1"] - 4.0, "yaw": round(mg.yaw_of(0, 1), 3)}
+        starts[ln["id"]] = {"x": ln["x"], "y": P.start_h(ln["x"]), "z": dk["z1"] - 4.0, "yaw": round(mg.yaw_of(0, 1), 3)}
     tj = P.jumps["T1"]
     signs.append({"x": tj["start"][0] - 2.2, "y": 0.0, "z": tj["start"][1] - 5.0, "yaw": round(mg.yaw_of(0, -1), 3),
                   "boards": [{"text": "TRANSFER", "sub": "to the Pro hip", "color": "link", "dir": 1}]})

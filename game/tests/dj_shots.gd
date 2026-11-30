@@ -87,7 +87,7 @@ func _run(main):
 	cam.pitch = -0.12
 	cam.dist = 18.0
 	bike.autopilot = func(_b, _t): return {"brake": 1.0}
-	bike.reset_bike(m.global_transform * Transform3D(Basis(), Vector3(10, 0.5, 32)))
+	bike.reset_bike(m.global_transform * Transform3D(Basis(), Vector3(14, 2.0, 44)))
 	for i in 60: await process_frame
 	await snap("d4_side")
 	quit()

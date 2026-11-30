@@ -213,30 +213,30 @@ python3 art/maps/preview.py art/maps/alpine_ridge.json top_down.png
 ## Dirt jump park
 
 Press 5 (or tap DJ PARK); press again to move to the next roll-in. A 4 m start
-deck with three roll-ins and a ramp up the back, in a clearing in the woods.
-The riding area falls away at 4.5% so each line keeps its speed.
+deck with a 7 m tower for the Pro Line, in a clearing in the woods. The rule:
+**drop in, don't pedal, pop every lip**, and every jump lands cleanly on its
+landing. The riding area falls away at 8%, and pumping a landing (any steep
+face) gives back what the next lip costs.
 
 | Line | Jumps |
 |---|---|
-| Pro Line (expert) | P1-P4 doubles, lips 1.5-1.9 m at 40-42°, then the Big Hip (landing turned 35°), the Return Berm (145°, banked 48°) and six pump rollers back |
-| Mid Line (intermediate) | M1-M3 doubles at 36-38°, a step-up onto a deck 0.6 m higher, a step-down off its end |
-| Flow Line (beginner) | three tables you can roll or case, rollers, one small double |
-| Transfer | leave the Mid Line after M2, veer 22°, jump across onto a landing that points down the Pro Line into the hip |
+| Pro Line (expert) | 7 m tower; P1-P4 doubles, lips 2.4-3.0 m at 40-42°, gaps 6-12 m, up to 2 s of air; the Big Hip (landing turned 35°), the Return Berm (145°, banked 48°) and six pump rollers back (pedal there, it climbs) |
+| Mid Line (intermediate) | M1-M3 doubles, lips 1.6-1.9 m at 38-39°, a step-up onto a deck 0.5 m higher, a step-down off its end |
+| Flow Line (beginner) | three tables you can case, rollers, one small double |
+| Transfer | leave the Mid Line after M2, veer 22°, jump across, run down between the lines and into the Pro hip |
 
-Steep lips, short gaps (1-4 m, partly filled, so coming up short is rough but
-rideable), tall steep landings with long round transitions, and 1.1-1.5 s
-of air on every jump. Each landing is placed so the speed the rider really
-carries onto the lip, with a pop, touches down on the landing's steep part:
-the sizes were found by riding every line with the test rider and feeding the
-measured lip speeds back in. Pop off a lip steeper than about 33° and the
-rider springs up rather than back along the tilted bike.
+Landings are tall and steep with long sweeping transitions (up to 10 m
+radius) so they don't crush the speed out. Each landing is placed where the
+test rider's real launch off that lip comes down: `tests/alpine_ride.gd`
+with `MAP=dj COAST=1` coasts every line from the drop-in, pops each lip and
+records the launch, and the tuner feeds it back into `art/maps/dj_park.json`
+(`launch`, `land_shift`) until every line lands clean. Pop off a lip steeper
+than about 33° and the rider springs up rather than back along the tilted bike.
 
-* `art/maps/dj_park.json`: the design (lines, jump heights and angles, the
-  measured lip speeds); `art/maps/dj_park.py` builds the heightfield, masks,
-  scenery, routes and `design/dj_park_plan.json`.
+* `art/maps/dj_park.json`: the design; `art/maps/dj_park.py` builds the
+  heightfield, masks, scenery, routes and `design/dj_park_plan.json`.
 * `design/dj_park_blueprint.html`: the blueprint, drawn from that plan.
-* `MAP=dj godot --headless --path game --fixed-fps 120 -s tests/alpine_ride.gd -- [pro|mid|flow|transfer] [fast]`
-  rides the lines.
+* `MAP=dj COAST=1 godot --headless --path game --fixed-fps 120 -s tests/alpine_ride.gd -- [pro|mid|flow|transfer]`
 
 ## Bails and speed
 

@@ -21,6 +21,7 @@ func _p(i: int) -> Vector3:
 
 var no_pop := false
 var human := false
+var coast := OS.get_environment("COAST") != ""   ## dirt jumps: no pedalling, just the drop-in's speed and a pop
 var brake_over := 1.0     ## only brake this far over the design speed (players carry more)
 var worst_off := [0.0, 0]
 var berm_stats := [0.0, 0.0, 0.0]
@@ -69,14 +70,24 @@ func pilot(b: Bike, _t: float) -> Dictionary:
 	var off := Vector2(pos.x - _p(idx).x, pos.z - _p(idx).z).length()
 	if ground and b.sim_time > 1.0 and off > worst_off[0]:
 		worst_off = [off, idx]
-	if v < vt - 0.4:
+	var past_jumps := lips.is_empty() or float(idx) > float(lips[-1]["lip"]) + 9.0
+	if v < vt - 0.4 and (not coast or (idx < 6 and v < 4.0) or past_jumps):      # coasting: just roll off the deck
 		c["pedal"] = 1.0
-	elif v > vt * brake_over + 0.6:
+	elif v > vt * brake_over + 0.6 and not coast:
 		c["brake"] = clampf((v - vt * brake_over) * 0.5, 0.2, 1.0)
 	var hop := false
 	for l in lips:
 		var dl := float(l["lip"]) - float(idx)
-		if dl > 0.4 and dl < 6.0 and not String(l["t"]).contains("drop"):
+		if l.has("lx"):
+			# dirt jumps: by the real distance to the lip along the way we're going
+			var lp := m.to_global(Vector3(float(l["lx"]), 0, float(l["lz"])))
+			var hv := Vector3(b.linear_velocity.x, 0, b.linear_velocity.z)
+			var d := Vector2(lp.x - pos.x, lp.z - pos.z)
+			if hv.length() > 0.5 and d.length() < 8.0:
+				dl = d.dot(Vector2(hv.x, hv.z).normalized())
+			else:
+				dl = 99.0
+		if dl > 0.35 and dl < 6.0 and not String(l["t"]).contains("drop"):
 			hop = true
 	c["hop"] = hop and not no_pop
 	# landing check: where each jump touches down (route metres, from the projected position)
@@ -90,6 +101,7 @@ func pilot(b: Bike, _t: float) -> Dictionary:
 	if cur_jump >= 0 and air and not was_air and not jumps[-1].has("launch"):
 		var lv := b.linear_velocity
 		jumps[-1]["launch"] = [snappedf(lv.length() * 3.6, 0.1), snappedf(rad_to_deg(atan2(lv.y, Vector2(lv.x, lv.z).length())), 0.1)]
+		jumps[-1]["hdir"] = Vector3(lv.x, 0, lv.z).normalized()
 	if cur_jump >= 0 and was_air and not air and jumps[-1].has("launch") and not jumps[-1].has("td"):
 		jumps[-1]["td"] = snappedf(b.linear_velocity.length() * 3.6, 0.1)
 	if cur_jump >= 0 and was_air and not air and jumps[-1]["land"] < 0.0 and float(idx) > float(lips[cur_jump]["lip"]) + 0.5:
@@ -98,11 +110,12 @@ func pilot(b: Bike, _t: float) -> Dictionary:
 		jumps[-1]["land"] = x
 		if L.has("knx"):
 			# dirt jumps: where it touched down past the knuckle, along the flight
-			var hv := Vector3(b.linear_velocity.x, 0, b.linear_velocity.z).normalized()
+			# measured along the take-off heading (a cased landing bounces the bike backwards)
+			var hv: Vector3 = jumps[-1].get("hdir", Vector3(b.linear_velocity.x, 0, b.linear_velocity.z).normalized())
 			var kp := m.to_global(Vector3(float(L["knx"]), 0, float(L["knz"])))
 			var past := (b.global_position - kp).dot(hv)
 			jumps[-1]["land"] = past
-			jumps[-1]["res"] = "CASED" if (past < -0.3 and L["t"] != "table") else ("OVER" if past > 6.0 else ("short" if past < 0.6 and L["t"] != "table" else "ok"))
+			jumps[-1]["res"] = "CASED" if (past < -0.3 and L["t"] != "table") else ("OVER" if past > 6.0 else ("short" if past < 1.6 and L["t"] != "table" else "ok"))
 		else:
 			jumps[-1]["res"] = "CASED" if (x < float(L["kn"]) - 0.3 and L["t"] != "table") else ("OVER" if x > float(L["end"]) + 1.0 else "ok")
 	was_air = air
@@ -134,10 +147,16 @@ func _run(main):
 		jumps = []
 		worst_off = [0.0, 0]
 		cur_jump = -1
-		bike.autopilot = pilot
+		bike.autopilot = func(_b, _t): return {"brake": 1.0}
 		bike.reset_bike(m.route_xform(r["id"]))
 		await physics_frame
 		await physics_frame
+		await physics_frame
+		idx = 0
+		cur_jump = -1
+		jumps = []
+		app_v = {}
+		bike.autopilot = pilot
 		bike.sim_time = 0.0
 		var bails := []
 		var t := 0.0
