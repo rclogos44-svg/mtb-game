@@ -32,12 +32,13 @@ const MAX_FLIP_RATE := 6.0        # rad/s: a flip takes about a second
 ## 12-speed 10-51 cassette, smallest gear last
 const CASSETTE := [51, 45, 39, 33, 28, 24, 21, 18, 16, 14, 12, 10]  # N per m/s: the rider's legs and arms on a landing
 const TYRE_RELAX_LEN := 0.25      # m
-const MAX_LEAN := 0.74            # rad (42 deg), only reached in a held, sharp turn
+const MAX_LEAN := 0.21            # rad (12 deg): the bike only tips a little into turns
+const LEAN_SHARE := 0.3           # of the lean the turn would physically ask for
 const STEER_LAT_G_TAP := 0.35     # g of cornering when the key has just been pressed
 const STEER_LAT_G_HELD := 0.85    # g once it has been held for STEER_BUILD_TIME
 const STEER_BUILD_TIME := 0.35    # s
 const LEAN_RATE := 3.0            # rad/s the rider can roll the bike
-const MAX_LEAN_TORQUE := 2600.0   # N m
+const MAX_LEAN_TORQUE := 5200.0   # N m
 const MAX_ROLL_RATE_GROUND := 3.0 # rad/s
 const YAW_ASSIST := 160.0         # N m per rad/s of turn-rate error
 const YAW_ASSIST_MAX := 700.0     # N m
@@ -59,8 +60,8 @@ const WHEEL_RAY_ANGLES := [-0.9, -0.6, -0.35, -0.15, 0.0, 0.15, 0.35, 0.6, 0.9]
 @export var max_power := 1000.0
 @export var brake_force := 1150.0
 @export_group("Handling")
-@export var lean_stiffness := 2600.0
-@export var lean_damping := 480.0
+@export var lean_stiffness := 9000.0
+@export var lean_damping := 1100.0
 @export var rider_pitch_damping := 160.0
 @export_group("Air")
 @export var air_roll_stiffness := 450.0
@@ -642,7 +643,9 @@ func _lean_assist(up_b: Vector3, fwd_b: Vector3, strength := 1.0) -> void:
 	var v_f := v.dot(fwd_b)
 	var wb: float = geo["wheelbase"]
 	var a_lat := v_f * v_f * tan(steer_angle) / wb
-	var want := clampf(atan(a_lat / GRAV), -MAX_LEAN, MAX_LEAN)
+	# lean only a little: a fraction of the balance lean, capped at 12 deg;
+	# the rider holds the bike up against the rest (stiff lean control)
+	var want := clampf(LEAN_SHARE * atan(a_lat / GRAV), -MAX_LEAN, MAX_LEAN)
 	# a rider rolls the bike from one lean to the other over ~half a second;
 	# flipping the target instantly would yank the tyres out from under it
 	lean_target = move_toward(lean_target, want, LEAN_RATE * get_physics_process_delta_time())

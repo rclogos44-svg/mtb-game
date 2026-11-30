@@ -153,6 +153,7 @@ them too. Gaps grow with speed, from 10.6 m to 33 m. The design lives in
   hips forward over the cranks); the bike stays level.
 * Steering: the bike turns where the bars point straight away (a yaw assist
   from the bicycle's steering geometry) while the tyres and lean catch up;
-  a tap gives 0.35 g, held 0.85 g within 0.35 s, lean up to 42°.
+  a tap gives 0.35 g, held 0.85 g within 0.35 s. The bike only tips a little
+  into turns (30% of the balance lean, at most 12°); the rider holds it up.
 * Front-wheel-first and tail-first landings are ridden out; only landing
   sideways or upside down, or the frame staying on the ground, is a bail.

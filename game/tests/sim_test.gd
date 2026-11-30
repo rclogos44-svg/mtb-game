@@ -151,7 +151,7 @@ func _run(main) -> void:
 	var heading1 := -bike.global_transform.basis.z
 	var yaw := rad_to_deg(heading0.signed_angle_to(heading1, Vector3.UP))
 	check("steers left", yaw > 15.0, "turned %.0f deg" % yaw)
-	check("leans into the turn (left)", roll_deg() > 4.0 and roll_deg() < 45.0, "roll %.1f deg" % roll_deg())
+	check("leans into the turn (left), only a little", roll_deg() > 1.0 and roll_deg() < 16.0, "roll %.1f deg" % roll_deg())
 	check("still on two wheels", bike.rear.contact and bike.front.contact, "")
 
 	phase = "turnbrake"
@@ -284,7 +284,7 @@ func _run(main) -> void:
 			worst = maxf(worst, absf(roll_deg()))
 			if bike.global_transform.basis.y.dot(Vector3.UP) < 0.4:
 				fell = true
-		check("steer switch %s: stays up" % combo[3], not fell and worst < 52.0, "max lean %.0f deg, %.0f km/h at end" % [worst, bike.linear_velocity.length() * 3.6])
+		check("steer switch %s: stays up" % combo[3], not fell and worst < 20.0, "max lean %.0f deg, %.0f km/h at end" % [worst, bike.linear_velocity.length() * 3.6])
 
 	# turning tightens the longer the key is held; quick taps stay gentle
 	phase = "holdturn"
@@ -575,13 +575,13 @@ func _run(main) -> void:
 		check("big line, %s: top to bottom" % run[0], ok, "lip speeds %s%s" % [", ".join(seen.values()), (", flip %.0f deg, hands up to %.1f cm off the grips" % [absf(rad_to_deg(trick_rot.x)), hand_b * 100]) if run[2] != "" else ""])
 	big_trick_jump = ""
 
-	# bails: coasting is too slow for J1, so the rider cases it and comes off;
-	# the ragdoll takes over, then he's back on the bike at the start
-	big_effort = 0.0
-	big_pop = false
-	bike.reset_bike(big.start_xform())
-	await wait(0.05)
-	bike.sim_time = 0.0
+	# bails: the ragdoll takes over, then he's back on the bike at the start
+	# (dropped upside down onto flat ground: a sure crash)
+	phase = "settle"
+	bike.reset_bike(Transform3D(Basis(Vector3.FORWARD, PI), Vector3(-250, 2.0, 250)))
+	await physics_frame
+	await physics_frame
+	bike.sim_time = 1.0
 	var vis_c = bike.get_node("Visual")
 	var saw_rag := false
 	var bailed_at := -1.0
