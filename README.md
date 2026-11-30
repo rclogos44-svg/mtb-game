@@ -21,7 +21,7 @@ a climb, a rock-garden descent and a tabletop jump with a long landing.
 | 2 / G, 1 | | Go to the top of the trail, back to the baseplate |
 | 3 / P | | Top of the big slope line |
 | 4 | | Alpine Ridge (a whole downhill mountain, see below) |
-| 5 | | Dirt jump park; press again for the next line's roll-in |
+| 5 / 6 / 7 | | Dirt jump park: top of the Pro / Mid / Flow line |
 | C | X | Camera: chase → side (best for watching suspension) → orbit |
 | T | Back | Slow motion |
 | Right-drag, mouse wheel | | Look around, zoom |
@@ -212,10 +212,12 @@ python3 art/maps/preview.py art/maps/alpine_ridge.json top_down.png
 
 ## Dirt jump park
 
-Press 5 (or tap DJ PARK); press again to move to the next roll-in. A 4 m start
-deck with a 7 m tower for the Pro Line, in a clearing in the woods. The rule:
-**drop in, don't pedal, pop every lip**, and every jump lands cleanly on its
-landing. The riding area falls away at 8%, and pumping a landing (any steep
+Press 5, 6 or 7 for the top of the Pro, Mid or Flow line (on a phone, tap
+DJ PARK; tap again for the next line). Each line has its own drop-in: Flow
+off the 2.5 m main deck, Mid off a 5 m tower, Pro off a 7 m tower. The rule:
+**pedal in from where you start, drop in, keep pedalling and pop every lip**,
+and every jump lands cleanly; coast and you come up short on the first
+double. The riding area falls away at 8%, and pumping a landing (any steep
 face) gives back what the next lip costs.
 
 | Line | Jumps |
@@ -228,15 +230,15 @@ face) gives back what the next lip costs.
 Landings are tall and steep with long sweeping transitions (up to 10 m
 radius) so they don't crush the speed out. Each landing is placed where the
 test rider's real launch off that lip comes down: `tests/alpine_ride.gd`
-with `MAP=dj COAST=1` coasts every line from the drop-in, pops each lip and
-records the launch, and the tuner feeds it back into `art/maps/dj_park.json`
+with `MAP=dj FULL=1` pedals every line flat out from the start, pops each lip
+and records the launch, and the tuner feeds it back into `art/maps/dj_park.json`
 (`launch`, `land_shift`) until every line lands clean. Pop off a lip steeper
 than about 33° and the rider springs up rather than back along the tilted bike.
 
 * `art/maps/dj_park.json`: the design; `art/maps/dj_park.py` builds the
   heightfield, masks, scenery, routes and `design/dj_park_plan.json`.
 * `design/dj_park_blueprint.html`: the blueprint, drawn from that plan.
-* `MAP=dj COAST=1 godot --headless --path game --fixed-fps 120 -s tests/alpine_ride.gd -- [pro|mid|flow|transfer]`
+* `MAP=dj FULL=1 godot --headless --path game --fixed-fps 120 -s tests/alpine_ride.gd -- [pro|mid|flow|transfer]`
 
 ## Bails and speed
 

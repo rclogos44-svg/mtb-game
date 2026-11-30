@@ -3,21 +3,35 @@
   "id": "dj_park",
   "seed": 77,
   "step": 0.25,
-  "extent": { "x0": -45, "x1": 65, "z0": -55, "z1": 185 },
+  "extent": {
+    "x0": -45,
+    "x1": 65,
+    "z0": -55,
+    "z1": 185
+  },
   "origin": [
     -4000,
     0,
     0
   ],
   "deck": {
-    "h": 4.0,
+    "h": 2.5,
     "x0": -17,
     "x1": 20,
     "z0": -14,
     "z1": 0,
     "back_slope": 0.14,
     "towers": [
-      {"name": "Pro tower", "x0": 10.5, "x1": 17.5, "z0": -9, "z1": 0, "h": 7.0, "back_slope": 0.2}
+      {"name": "Pro tower", "x0": 10.5, "x1": 17.5, "z0": -9, "z1": 0, "h": 7.0, "back_slope": 0.2},
+      {
+        "name": "Mid tower",
+        "x0": -3.5,
+        "x1": 3.5,
+        "z0": -9,
+        "z1": 0,
+        "h": 5.0,
+        "back_slope": 0.2
+      }
     ]
   },
   "lines": [
@@ -31,15 +45,15 @@
       "features": [
         {"t": "rollin", "h": 7.0},
         {"t": "flat", "len": 3.0},
-        {"t": "double", "id": "P1", "name": "P1", "h": 2.4, "ang": 40, "v": 42, "launch": [43.9, 44.0], "launch_meas": [43.9, 44.0], "land_shift": 0.5},
+        {"t": "double", "id": "P1", "name": "P1", "h": 2.4, "ang": 40, "v": 47},
         {"t": "flat", "len": 3.0},
-        {"t": "double", "id": "P2", "name": "P2", "h": 2.6, "ang": 41, "v": 40, "launch": [42.5, 45.2], "launch_meas": [42.5, 45.2], "land_shift": 1.5},
+        {"t": "double", "id": "P2", "name": "P2", "h": 2.6, "ang": 41, "v": 28, "launch": [31.8, 50.5], "launch_meas": [31.8, 50.5]},
         {"t": "flat", "len": 3.0},
-        {"t": "double", "id": "P3", "name": "P3", "h": 2.8, "ang": 42, "v": 32, "launch": [34.6, 49.8], "launch_meas": [34.6, 49.8], "land_shift": 0.0},
+        {"t": "double", "id": "P3", "name": "P3", "h": 2.8, "ang": 42, "v": 34, "launch": [38.2, 48.7], "launch_meas": [38.2, 48.7]},
         {"t": "flat", "len": 3.0},
-        {"t": "double", "id": "P4", "name": "P4", "h": 3.0, "ang": 42, "v": 32, "launch": [35.9, 49.8], "launch_meas": [35.9, 49.8]},
+        {"t": "double", "id": "P4", "name": "P4", "h": 3.0, "ang": 42, "v": 40, "launch": [40.6, 47.5], "launch_meas": [40.6, 47.5]},
         {"t": "flat", "len": 9.0},
-        {"t": "hip", "id": "H1", "name": "Big Hip", "h": 2.6, "ang": 40, "turn": 35, "v": 38},
+        {"t": "hip", "id": "H1", "name": "Big Hip", "h": 2.6, "ang": 40, "turn": 35, "v": 40, "launch": [41.0, 45.6], "launch_meas": [41.0, 45.6]},
         {"t": "flat", "len": 3.0},
         {"t": "berm", "id": "B1", "name": "Return Berm", "r": 7.0, "turn": 145, "bank": 48},
         {"t": "flat", "len": 3.0},
@@ -55,16 +69,16 @@
       "x": 0.0,
       "v_app": 27,
       "features": [
-        {"t": "rollin", "h": 4.0},
+        {"t": "rollin", "h": 5.0},
         {"t": "flat", "len": 3.0},
-        {"t": "double", "id": "M1", "name": "M1", "h": 1.6, "ang": 38, "v": 32, "launch": [33.4, 44.8], "launch_meas": [33.4, 44.8], "land_shift": -0.5},
+        {"t": "double", "id": "M1", "name": "M1", "h": 1.6, "ang": 38, "v": 41, "launch": [40.9, 41.4], "launch_meas": [40.9, 41.4], "land_shift": 0.5},
         {"t": "flat", "len": 3.0},
-        {"t": "double", "id": "M2", "name": "M2", "h": 1.8, "ang": 38, "v": 25, "launch": [26.3, 48.1], "launch_meas": [26.3, 48.1]},
+        {"t": "double", "id": "M2", "name": "M2", "h": 1.8, "ang": 38, "v": 39, "launch": [39.9, 43.0], "launch_meas": [39.9, 43.0], "land_shift": 0.5},
         {"t": "flat", "len": 3.0},
-        {"t": "double", "id": "M3", "name": "M3", "h": 1.9, "ang": 39, "v": 24, "launch": [24.8, 50.9], "launch_meas": [24.8, 50.9]},
+        {"t": "double", "id": "M3", "name": "M3", "h": 1.9, "ang": 39, "v": 35},
         {"t": "flat", "len": 3.0},
-        {"t": "stepup", "id": "S1", "name": "Step-up", "h": 1.2, "ang": 38, "up": 0.5, "deck": 5.0, "v": 25},
-        {"t": "stepdown", "id": "S2", "name": "Step-down", "kick": 8, "v": 24},
+        {"t": "stepup", "id": "S1", "name": "Step-up", "h": 1.2, "ang": 38, "up": 0.5, "deck": 5.0, "v": 33},
+        {"t": "stepdown", "id": "S2", "name": "Step-down", "kick": 8, "v": 32},
         {"t": "flat", "len": 6.0},
         {"t": "end"}
       ]
@@ -77,15 +91,15 @@
       "x": -11.0,
       "v_app": 23,
       "features": [
-        {"t": "rollin", "h": 4.0, "ang": 26},
+        {"t": "rollin", "h": 2.5, "ang": 26},
         {"t": "flat", "len": 3.0},
-        {"t": "table", "id": "F1", "name": "F1 table", "h": 0.9, "ang": 30, "v": 36},
+        {"t": "table", "id": "F1", "name": "F1 table", "h": 0.9, "ang": 30, "v": 33},
         {"t": "flat", "len": 2.0},
         {"t": "rollers", "n": 3, "len": 6.0, "h": 0.3},
         {"t": "flat", "len": 2.0},
         {"t": "table", "id": "F2", "name": "F2 table", "h": 1.1, "ang": 32, "v": 33},
         {"t": "flat", "len": 2.5},
-        {"t": "double", "id": "F3", "name": "F3 double", "h": 1.0, "ang": 33, "v": 21, "launch": [21.9, 42.6], "launch_meas": [21.9, 42.6]},
+        {"t": "double", "id": "F3", "name": "F3 double", "h": 1.0, "ang": 33, "v": 28, "launch": [29.2, 38.7], "launch_meas": [29.2, 38.7], "land_shift": 0.5},
         {"t": "flat", "len": 2.5},
         {"t": "table", "id": "F4", "name": "F4 table", "h": 1.2, "ang": 33, "v": 31},
         {"t": "flat", "len": 6.0},
@@ -103,7 +117,7 @@
       "v_app": 27,
       "features": [
         {"t": "veer", "turn": 22, "len": 6.0},
-        {"t": "transfer", "id": "T1", "name": "Transfer", "h": 1.4, "ang": 38, "turn": -22, "v": 23, "launch": [24.7, 44.3], "launch_meas": [24.7, 44.3]},
+        {"t": "transfer", "id": "T1", "name": "Transfer", "h": 1.4, "ang": 38, "turn": -22, "v": 30, "launch": [29.0, 21.4], "launch_meas": [29.0, 21.4]},
         {"t": "merge", "before": "H1"}
       ]
     }

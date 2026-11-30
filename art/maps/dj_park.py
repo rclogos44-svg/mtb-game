@@ -456,7 +456,7 @@ def build(d):
         for t in dk.get("towers", []):
             if t["x0"] <= x <= t["x1"]:
                 z_back = t["z0"]
-        path = [[x, z_back + 3.0], [x, z]]
+        path = [[x, dk["z1"] - 7.0], [x, z]]      # where the game puts you for this line
         lip_list = []
         deck_y = 0.0
         for f in ln["features"]:
@@ -682,7 +682,7 @@ def outputs(d, P, preview=None):
     for ln in d["lines"]:
         if "from" in ln:
             continue
-        starts[ln["id"]] = {"x": ln["x"], "y": P.start_h(ln["x"]), "z": dk["z1"] - 4.0, "yaw": round(mg.yaw_of(0, 1), 3)}
+        starts[ln["id"]] = {"x": ln["x"], "y": P.start_h(ln["x"]), "z": dk["z1"] - 7.0, "yaw": round(mg.yaw_of(0, 1), 3)}
     tj = P.jumps["T1"]
     signs.append({"x": tj["start"][0] - 2.2, "y": 0.0, "z": tj["start"][1] - 5.0, "yaw": round(mg.yaw_of(0, -1), 3),
                   "boards": [{"text": "TRANSFER", "sub": "to the Pro hip", "color": "link", "dir": 1}]})

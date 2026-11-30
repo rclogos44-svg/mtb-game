@@ -263,6 +263,7 @@ func _scatter() -> void:
 func _colliders() -> void:
 	var body := StaticBody3D.new()
 	body.name = "SceneryColliders"
+	body.add_to_group("camera_ignore")
 	add_child(body)
 	for c in layout["colliders"]:
 		var cs := CollisionShape3D.new()
@@ -435,6 +436,17 @@ func _backdrop() -> void:
 			g.rotation.x = part[1]
 			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(g)
+			# and solid: ride off the end of a line and you're on grass, not falling
+			var body := StaticBody3D.new()
+			var cs := CollisionShape3D.new()
+			var box := BoxShape3D.new()
+			box.size = Vector3(3000, 1.0, 2000.0 / cos(part[1]))
+			cs.shape = box
+			cs.position = Vector3(0, -0.5, 0)
+			body.add_child(cs)
+			body.position = part[0]
+			body.rotation.x = part[1]
+			add_child(body)
 		return
 	if kit_meshes.has("Backdrop"):
 		var bd := MeshInstance3D.new()
@@ -471,7 +483,7 @@ func start_xform() -> Transform3D:
 	return global_transform * Transform3D(Basis(Vector3.UP, atan2(-dir.x, -dir.z)), pos)
 
 
-var _start_line := "mid"
+var _start_line := "pro"
 
 
 ## Dirt jump park: the top of a line's roll-in, on the start deck.

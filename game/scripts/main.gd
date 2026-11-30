@@ -55,9 +55,20 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("goto_park"):
 		bike.reset_bike(get_node("BigLine").start_xform())
 	elif e.is_action_pressed("goto_dj"):
+		# keyboard: 5 is the Pro Line; the touch button cycles Pro, Mid, Flow
 		var first := dj == null
 		var park := get_dj()
-		bike.reset_bike(park.line_start_xform(park._start_line) if first else park.next_start())
+		if e is InputEventKey:
+			bike.reset_bike(park.line_start_xform("pro"))
+			park._start_line = "pro"
+		else:
+			bike.reset_bike(park.line_start_xform(park._start_line) if first else park.next_start())
+	elif e.is_action_pressed("goto_dj_mid"):
+		get_dj()._start_line = "mid"
+		bike.reset_bike(get_dj().line_start_xform("mid"))
+	elif e.is_action_pressed("goto_dj_flow"):
+		get_dj()._start_line = "flow"
+		bike.reset_bike(get_dj().line_start_xform("flow"))
 	elif e.is_action_pressed("goto_alpine"):
 		bike.reset_bike(get_alpine().start_xform())
 	elif e.is_action_pressed("goto_base"):
@@ -123,7 +134,7 @@ func _bind_inputs() -> void:
 		"steer_left": [KEY_A, KEY_LEFT], "steer_right": [KEY_D, KEY_RIGHT],
 		"hop": [KEY_SPACE], "reset": [KEY_R], "camera": [KEY_C], "slowmo": [KEY_T],
 		"goto_trail": [KEY_2, KEY_G], "goto_base": [KEY_1],
-		"goto_park": [KEY_3, KEY_P], "goto_alpine": [KEY_4], "goto_dj": [KEY_5],
+		"goto_park": [KEY_3, KEY_P], "goto_alpine": [KEY_4], "goto_dj": [KEY_5], "goto_dj_mid": [KEY_6], "goto_dj_flow": [KEY_7],
 	}
 	for action in keys:
 		if not InputMap.has_action(action):

@@ -21,7 +21,8 @@ func _p(i: int) -> Vector3:
 
 var no_pop := false
 var human := false
-var coast := OS.get_environment("COAST") != ""   ## dirt jumps: no pedalling, just the drop-in's speed and a pop
+var full := OS.get_environment("FULL") != ""     ## dirt jumps: pedal flat out the whole way, pop every lip
+var coast := OS.get_environment("COAST") != "" or full   ## dirt jumps: no pedalling, just the drop-in's speed and a pop
 var brake_over := 1.0     ## only brake this far over the design speed (players carry more)
 var worst_off := [0.0, 0]
 var berm_stats := [0.0, 0.0, 0.0]
@@ -71,7 +72,9 @@ func pilot(b: Bike, _t: float) -> Dictionary:
 	if ground and b.sim_time > 1.0 and off > worst_off[0]:
 		worst_off = [off, idx]
 	var past_jumps := lips.is_empty() or float(idx) > float(lips[-1]["lip"]) + 9.0
-	if v < vt - 0.4 and (not coast or (idx < 6 and v < 4.0) or past_jumps):      # coasting: just roll off the deck
+	if full and not past_jumps:
+		c["pedal"] = 1.0
+	elif v < vt - 0.4 and (not coast or (idx < 6 and v < 4.0) or past_jumps):      # coasting: just roll off the deck
 		c["pedal"] = 1.0
 	elif v > vt * brake_over + 0.6 and not coast:
 		c["brake"] = clampf((v - vt * brake_over) * 0.5, 0.2, 1.0)

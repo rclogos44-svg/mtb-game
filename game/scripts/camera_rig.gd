@@ -15,6 +15,7 @@ var _pos := Vector3.ZERO
 var _look := Vector3.ZERO
 var _heading := Vector3.FORWARD
 var _last_center := Vector3.ZERO
+var _occl := 100.0          ## how far out the camera can sit before the ground's in the way
 
 
 func _ready() -> void:
@@ -84,6 +85,7 @@ func _process(dt: float) -> void:
 			_heading = fwd.normalized()
 		_look = center
 		_pos = center - _heading * dist + Vector3.UP * 1.5
+		_occl = 100.0
 	_last_center = center
 	var desired: Vector3
 	match mode:
@@ -99,16 +101,26 @@ func _process(dt: float) -> void:
 	var k := 1.0 - exp(-(10.0 if mode == Mode.SIDE else 6.0) * dt)
 	_pos = _pos.lerp(desired, k)
 	_look = _look.lerp(center, 1.0 - exp(-14.0 * dt))
-	_pos.y = maxf(_pos.y, 0.25)
-	# don't let a hillside, rock or tree get between the camera and the rider
-	var put := _pos
+	_pos.y = maxf(_pos.y, center.y - 1.2)      # (the ground check below keeps it out of hills)
+	# don't let the ground get between the camera and the rider. Trees, rocks
+	# and the rider's own limbs are ignored (ducking in and out behind every
+	# trunk made the view jump about), and the camera eases in and back out
+	# rather than snapping.
+	var want_d := center.distance_to(_pos)
 	var space := get_world_3d().direct_space_state
-	if space:
+	if space and want_d > 0.01:
 		var q := PhysicsRayQueryParameters3D.create(center, _pos)
+		var ex: Array[RID] = []
 		if target is CollisionObject3D:
-			q.exclude = [(target as CollisionObject3D).get_rid()]
+			ex.append((target as CollisionObject3D).get_rid())
+		for n in get_tree().get_nodes_in_group("camera_ignore"):
+			if n is CollisionObject3D:
+				ex.append((n as CollisionObject3D).get_rid())
+		q.exclude = ex
+		q.collision_mask = 1
 		var hit := space.intersect_ray(q)
 		if not hit.is_empty():
-			put = hit.position + (center - _pos).normalized() * 0.3
-	cam.global_position = put
+			want_d = maxf(center.distance_to(hit.position) - 0.3, 0.8)
+	_occl = want_d if want_d < _occl else lerpf(_occl, want_d, 1.0 - exp(-3.0 * dt))
+	cam.global_position = center + (_pos - center).normalized() * minf(_occl, center.distance_to(_pos))
 	cam.look_at(_look, Vector3.UP)
