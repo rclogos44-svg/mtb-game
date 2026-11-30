@@ -168,7 +168,7 @@ and you're put back at the last checkpoint (every 40 m) you rode through.
 Berms are banked for riders carrying a good deal more than the design speed
 (up to 44° on the blue line and the finish), and the steering knows about
 banking: holding a turn on a berm wall corners far harder than on flat
-ground, the way a berm should catch you.
+ground, the way a berm should catch you, and the bike leans with the berm, sitting square to its surface.
 
 All lines meet at the saddle and share the finish. Every route (each line,
 and each line via a transfer) is ridden end to end by

@@ -33,6 +33,7 @@ const MAX_FLIP_RATE := 4.5        # rad/s: a flip takes about 1.4 s
 const CASSETTE := [51, 45, 39, 33, 28, 24, 21, 18, 16, 14, 12, 10]  # N per m/s: the rider's legs and arms on a landing
 const TYRE_RELAX_LEN := 0.25      # m
 const MAX_LEAN := 0.21            # rad (12 deg): the bike only tips a little into turns
+const BANK_FOLLOW := 0.9         # how square to a berm's surface the bike sits
 const LEAN_SHARE := 0.3           # of the lean the turn would physically ask for
 const STEER_LAT_G_TAP := 0.35     # g of cornering when the key has just been pressed
 const STEER_LAT_G_HELD := 0.85    # g once it has been held for STEER_BUILD_TIME
@@ -109,6 +110,7 @@ signal bailed_signal(velocity: Vector3)
 signal unbailed_signal
 ## Set to a Callable(bike, time) -> Dictionary to drive the bike without input (tests).
 var autopilot: Callable
+var bank_lean := 0.0       ## lean (rad) from the ground tilting across the bike (berms)
 var last_lat_g := 0.0      ## cornering the steering is asking for (g), for tests
 
 var steer_angle := 0.0
@@ -699,6 +701,20 @@ func _lean_assist(up_b: Vector3, fwd_b: Vector3, strength := 1.0) -> void:
 	# lean only a little: a fraction of the balance lean, capped at 12 deg;
 	# the rider holds the bike up against the rest (stiff lean control)
 	var want := clampf(LEAN_SHARE * atan(a_lat / GRAV), -MAX_LEAN, MAX_LEAN)
+	# on a berm (or any ground tilted across the bike) the bike sits square to
+	# the surface, i.e. leaned with the berm, plus the small turn lean on top
+	var hf := Vector3(fwd_b.x, 0.0, fwd_b.z).normalized()
+	var n := Vector3.ZERO
+	# both tyres on the same tilted surface (not a kerb, rail or rock edge under one of them)
+	if rear.contact and front.contact and rear.normal.dot(front.normal) > cos(deg_to_rad(12.0)):
+		n = rear.normal + front.normal
+	var raw := 0.0
+	if n.length() > 0.1:
+		var np := (n - hf * n.dot(hf)).normalized()
+		raw = -atan2(Vector3.UP.cross(np).dot(hf), np.y)
+	var dt := get_physics_process_delta_time()
+	bank_lean = lerpf(bank_lean, clampf(raw * BANK_FOLLOW, -0.8, 0.8), 1.0 - exp(-8.0 * dt))
+	want = clampf(want + bank_lean, -0.95, 0.95)
 	# a rider rolls the bike from one lean to the other over ~half a second;
 	# flipping the target instantly would yank the tyres out from under it
 	lean_target = move_toward(lean_target, want, LEAN_RATE * get_physics_process_delta_time())
@@ -841,6 +857,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		bar_angle = 0.0
 		steer_hold = 0.0
 		lean_target = 0.0
+		bank_lean = 0.0
 		air_time = 0.0
 		absorb_time = 0.0
 		gear = 0

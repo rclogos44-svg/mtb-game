@@ -530,7 +530,17 @@ def place_feature(ln, f, v):
         b = ln.at(f["s"] + f["len"])
         y0, y1 = ln.surf[i], ln.surf[b]
         ln.surf[i:b + 1] = np.linspace(y0, y1, b - i + 1)
-        ln.grade[i:b + 1] = ln.surf[i:b + 1]
+        # ease the trail onto and off the deck over 12 m, so there's no kink to launch off
+        sl = (y1 - y0) / max(b - i, 1)
+        E = int(12.0 / DS)
+        for k in range(1, E):
+            w = 1.0 - (k / E) ** 2 * (3 - 2 * k / E)
+            if i - k >= 0:
+                ln.surf[i - k] = _blend(ln.surf[i - k], y0 - sl * k, w)
+            if b + k < ln.n:
+                ln.surf[b + k] = _blend(ln.surf[b + k], y1 + sl * k, w)
+        lo, hi = max(i - E, 0), min(b + E, ln.n - 1)
+        ln.grade[lo:hi + 1] = ln.surf[lo:hi + 1]
         ln.no_ribbon[i + 2:b - 1] = True
         ln.wood.append({"kind": "bridge", "i0": i, "i1": b})
         rec = {"t": t, "s": f["s"], "end_s": f["s"] + f["len"], "name": f.get("name", "Bridge")}

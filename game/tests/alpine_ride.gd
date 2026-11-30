@@ -23,6 +23,9 @@ var no_pop := false
 var human := false
 var brake_over := 1.0     ## only brake this far over the design speed (players carry more)
 var worst_off := [0.0, 0]
+var berm_stats := [0.0, 0.0, 0.0]
+var snaps := 0
+var last_snap := -10.0
 var cur_jump := -1
 var was_air := false
 var jumps := []
@@ -50,6 +53,18 @@ func pilot(b: Bike, _t: float) -> Dictionary:
 	if human and ground:
 		# a player on a keyboard: full lock or nothing
 		c["steer"] = signf(ang) if absf(ang) > 0.06 else 0.0
+	if b.rear.contact and b.front.contact:
+		var n: Vector3 = (b.rear.normal + b.front.normal).normalized()
+		var bank := rad_to_deg(acos(clampf(n.y, -1.0, 1.0)))
+		if bank > 15.0:
+			var ub := b.global_transform.basis.y
+			if OS.get_environment("SNAP") != "" and bank > 32.0 and snaps < 3 and b.sim_time - last_snap > 3.0:
+				last_snap = b.sim_time
+				snaps += 1
+				b.get_viewport().get_texture().get_image().save_png(OS.get_environment("SNAP") + "/berm%d.png" % snaps)
+			berm_stats[0] = maxf(berm_stats[0], bank)
+			berm_stats[1] = maxf(berm_stats[1], rad_to_deg(acos(clampf(ub.dot(n), -1.0, 1.0))))
+			berm_stats[2] = maxf(berm_stats[2], rad_to_deg(acos(clampf(ub.y, -1.0, 1.0))))
 	var a0: Array = pts[idx]
 	var off := Vector2(pos.x - _p(idx).x, pos.z - _p(idx).z).length()
 	if ground and b.sim_time > 1.0 and off > worst_off[0]:
@@ -122,7 +137,7 @@ func _run(main):
 			t += 1.0 / 120.0
 			maxv = maxf(maxv, bike.speed_kmh())
 			if bike.bailed and (bails.is_empty() or bails[-1][0] != idx):
-				bails.append([idx, bike.bail_reason])
+				bails.append([idx, bike.bail_reason, snappedf(t, 0.1), m.to_local(bike.global_position)])
 				while bike.bailed:
 					await physics_frame
 					t += 1.0 / 120.0
@@ -135,10 +150,11 @@ func _run(main):
 						bd = d
 						best = k
 				idx = best
-			if OS.get_environment("TRACE") != "" and idx > int(OS.get_environment("TRACE")) - 25 and idx < int(OS.get_environment("TRACE")) + 25 and Engine.get_physics_frames() % 15 == 0:
+			var tr_t := OS.get_environment("TRACE_T")
+			if ((OS.get_environment("TRACE") != "" and idx > int(OS.get_environment("TRACE")) - 25 and idx < int(OS.get_environment("TRACE")) + 25) or (tr_t != "" and absf(t - float(tr_t)) < 1.5)) and Engine.get_physics_frames() % 12 == 0:
 				var lp := m.to_local(bike.global_position)
 				var a: Array = pts[idx]
-				print("  t %.2f idx %d off %.2f dy %.2f v %.1f air %s fwd %s" % [t, idx, Vector2(lp.x - float(a[0]), lp.z - float(a[2])).length(), lp.y - float(a[1]), bike.speed_kmh(), str(not (bike.rear.contact or bike.front.contact)), str(-bike.global_transform.basis.z)])
+				print("  t %.2f idx %d off %.2f dy %.2f v %.1f air %s fwd %s up %s steer %.2f bank %.2f" % [t, idx, Vector2(lp.x - float(a[0]), lp.z - float(a[2])).length(), lp.y - float(a[1]), bike.speed_kmh(), str(not (bike.rear.contact or bike.front.contact)), str(-bike.global_transform.basis.z), str(bike.global_transform.basis.y), bike.in_steer, bike.bank_lean])
 			if idx > last_idx:
 				last_idx = idx
 				stuck = 0.0
@@ -153,6 +169,8 @@ func _run(main):
 		var bad := jumps.filter(func(j): return j["res"] != "ok")
 		var ok := done and bails.is_empty() and bad.is_empty()
 		print("   furthest off the line: %.1f m at %d m" % worst_off)
+		print("   berms: steepest %.0f deg, bike off square to the surface by up to %.0f deg, bike leaned up to %.0f deg" % berm_stats)
+		berm_stats = [0.0, 0.0, 0.0]
 		print("   jumps: ", ", ".join(jumps.map(func(j): return "%s app %d(%s) lip %d(%s) %s" % [j["name"], j["app"], str(j["app_want"]), j["v"], str(j["want"]), j["res"]])))
 		all_ok = all_ok and ok
 		print("ROUTE %-10s %s  %5.1f s  reached %d/%d m  max %.0f km/h  bails %s" % [r["id"], "OK  " if ok else "FAIL", t, idx, pts.size(), maxv, str(bails)])
