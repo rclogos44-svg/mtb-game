@@ -202,6 +202,8 @@ var spine_bone := -1
 var chest_bone := -1
 var head_bone := -1
 var trick := 0.0                     # 0..1, how far into a trick pose the rider is
+var trick_soft := 0.0                # eased version used for the tuck (spins, frontflips)
+var trick_amp := 1.0                 # how big the tuck is (smaller for spins / frontflips)
 var trick_pitch := 0.0               # +1 backflip, -1 frontflip (smoothed)
 var trick_spin := 0.0                # +1 spinning left, -1 right (smoothed)
 var foot_miss := 0.0
@@ -259,7 +261,13 @@ func _rider_body(dt: float) -> void:
 		want = maxf(maxf(absf(bike.in_tilt), absf(bike.in_steer) * 0.8), clampf(maxf(absf(w_local.x) / 4.0, absf(w_local.y) / 3.5), 0.0, 1.0))
 		want_pitch = clampf(bike.in_tilt + w_local.x / 5.0, -1.0, 1.0)
 		want_spin = clampf(bike.in_steer + w_local.y / 4.0, -1.0, 1.0)
-	trick = move_toward(trick, want, (5.0 if want > trick else 3.0) * dt)
+	# backflips snap into their laid-out pose; spins and frontflips ease in
+	# over ~0.6 s (the rotation itself starts at once - that's physics) and
+	# stay smaller and softer
+	var bf := maxf(trick_pitch, 0.0)
+	trick = move_toward(trick, want, (lerpf(1.7, 5.0, bf) if want > trick else 2.5) * dt)
+	trick_soft = lerpf(trick * trick * (3.0 - 2.0 * trick), trick, bf)
+	trick_amp = lerpf(0.55, 1.0, bf)
 	trick_pitch = move_toward(trick_pitch, want_pitch, 4.0 * dt)
 	trick_spin = move_toward(trick_spin, want_spin, 4.0 * dt)
 	# backflips are laid out (body stretched long and arched, arms and legs
@@ -267,7 +275,7 @@ func _rider_body(dt: float) -> void:
 	var lay := trick * maxf(trick_pitch, 0.0)
 	# spins are tucked too, but less than flips
 	var spin_share := absf(trick_spin) / (absf(trick_spin) + absf(trick_pitch) + 0.001)
-	var tuck := (trick - lay) * lerpf(1.0, 0.6, spin_share)
+	var tuck := maxf(trick_soft - lay, 0.0) * lerpf(1.0, 0.6, spin_share) * trick_amp
 	target.y += -0.17 * tuck + 0.03 * lay
 	# hard pedalling: attack position, hips drop on every downstroke and sway
 	# against the bike, which rocks under the rider
@@ -304,11 +312,11 @@ func _rider_body(dt: float) -> void:
 	if chest_bone >= 0 and trick > 0.01:
 		var cb := skel.get_bone_global_pose(chest_bone)
 		var lay_c := trick * maxf(trick_pitch, 0.0)
-		cb.basis = (Basis(Vector3.RIGHT, -0.22 * (trick - lay_c) + 0.24 * lay_c) * cb.basis).orthonormalized()
+		cb.basis = (Basis(Vector3.RIGHT, -0.22 * maxf(trick_soft - lay_c, 0.0) * trick_amp + 0.24 * lay_c) * cb.basis).orthonormalized()
 		skel.set_bone_global_pose(chest_bone, cb)
 	if head_bone >= 0 and trick > 0.01:
 		var hb := skel.get_bone_global_pose(head_bone)
-		var look := Basis(Vector3.UP, 0.6 * trick * trick_spin) * Basis(Vector3.RIGHT, (0.55 + 0.3 * maxf(trick_pitch, 0.0)) * trick * trick_pitch)
+		var look := Basis(Vector3.UP, 0.6 * trick_soft * trick_amp * trick_spin) * Basis(Vector3.RIGHT, (0.55 + 0.3 * maxf(trick_pitch, 0.0)) * trick_soft * trick_amp * trick_pitch)
 		hb.basis = (look * hb.basis).orthonormalized()
 		skel.set_bone_global_pose(head_bone, hb)
 
@@ -319,8 +327,8 @@ func _rider_body(dt: float) -> void:
 		var sp0 := skel.get_bone_global_pose(spine_bone)
 		# shoulders lead a spin; the chest drops toward the bars in a tuck
 		var lay_s := trick * maxf(trick_pitch, 0.0)
-		var twist := Basis(Vector3.UP, bike.bar_angle * 0.6 + 0.45 * trick * trick_spin)
-		var fold := clampf(hip_off.y * 0.8, -0.2, 0.05) - 0.25 * (trick - lay_s) + 0.12 * lay_s - 0.16 * attack
+		var twist := Basis(Vector3.UP, bike.bar_angle * 0.6 + 0.45 * trick_soft * trick_amp * trick_spin)
+		var fold := clampf(hip_off.y * 0.8, -0.2, 0.05) - 0.25 * maxf(trick_soft - lay_s, 0.0) * trick_amp + 0.12 * lay_s - 0.16 * attack
 		for k in 16:
 			var sp := sp0
 			sp.basis = (twist * Basis(Vector3.RIGHT, fold) * sp0.basis).orthonormalized()
@@ -345,7 +353,7 @@ func _rider_body(dt: float) -> void:
 		# knees always point forward (and a touch out), so a nearly straight
 		# standing leg can't flip its knee from frame to frame
 		var hip_x := skel.get_bone_global_pose(leg_bones[i][0]).origin.x
-		var knee_dir := Vector3(signf(hip_x) * (0.12 + 0.35 * trick * (1.0 - maxf(trick_pitch, 0.0))), 0.0, -1.0)   # knees splay a little in a tuck
+		var knee_dir := Vector3(signf(hip_x) * (0.12 + 0.35 * trick_soft * trick_amp * (1.0 - maxf(trick_pitch, 0.0))), 0.0, -1.0)   # knees splay a little in a tuck
 		foot_miss = maxf(foot_miss, _two_bone(leg_bones[i], f.origin, f.basis, knee_dir, 1.0))
 	# --- arms: hands onto the grips, which turn with the steering
 	hand_miss = 0.0
