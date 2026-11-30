@@ -20,13 +20,14 @@ a climb, a rock-garden descent and a tabletop jump with a long landing.
 | R | Y | Reset |
 | 2 / G, 1 | | Go to the top of the trail, back to the baseplate |
 | 3 / P | | Top of the big slope line |
+| 4 | | Alpine Ridge (a whole downhill mountain, see below) |
 | C | X | Camera: chase → side (best for watching suspension) → orbit |
 | T | Back | Slow motion |
 | Right-drag, mouse wheel | | Look around, zoom |
 
 On a phone or tablet, on-screen buttons appear instead (turn the phone
 sideways): a d-pad for the left thumb (steer/spin, wheelie/flips), PEDAL / BRAKE / HOP with the right, and
-CAM / TRAIL / BASE / RESET along the top. Several fingers work at once.
+CAM / ALPINE / BIG LINE / TRAIL / BASE / RESET along the top. Several fingers work at once.
 
 A speedometer dial sits bottom right (on phones, under the info panel).
 
@@ -141,6 +142,65 @@ feature touched down a bit under halfway down its landing. Landings are long
 even coasting with a pop all land every feature; the timber is 4 m wide. Gaps grow with speed, from 10.6 m to 33 m. The design lives in
 `game/assets/big_line.json`, read by both the game and the blueprint
 (`design/big_line_blueprint.html`).
+
+## Alpine Ridge
+
+Press 4 (or tap ALPINE). A full downhill map: a summit start hut, three lines
+down a 1 km mountain, two transfers between them, and one shared finish
+section through the forest to a finish arch. Pick a line by steering at the
+start signs; signs at every split and merge name where each way goes, and a
+sign 30 m before each jump or drop gives the speed range it lands at (with
+or without a pop). Course flags in each line's colour mark the edges. The run
+clock starts as you roll out of the start hut and stops under the arch; crash
+and you're put back at the last checkpoint (every 40 m) you rode through.
+
+| Line | Colour | Length | Features |
+|---|---|---|---|
+| Ridgeback | black (expert) | 776 m | summit rock garden, Summit Ledge drop, Notch Gap, Granite Garden, Shelf Step-down, Cornice Drop, Spine Gap, Saddle Rocks, Saddle Double, rollers |
+| Marmot Meadows | blue (intermediate) | 992 m | switchbacks with berms, rollers, six tabletops (safe to case), a timber bridge over the creek |
+| Scree Chute | red (advanced) | 896 m | scree rock garden, Talus Step-down, Boulder Drop, Timber Drop (a wooden deck on posts), Chute Rocks, Scree Double, Moraine Step-down, Last Gap |
+| Cornice Cut | transfer | 154 m | off the ridge to the west, a step-down, rollers, joins Marmot Meadows |
+| Hip Transfer | transfer | 178 m | off the ridge to the east, Transfer Gap, rollers, joins Scree Chute |
+| Saddle to Finish | all lines | 278 m | rollers, berms, Saddle Table, Final Table, finish arch |
+
+All lines meet at the saddle and share the finish. Every route (each line,
+and each line via a transfer) is ridden end to end by
+`tests/alpine_ride.gd`: a test rider follows the line at the design speed,
+pops each lip and checks every jump lands between the knuckle and the end of
+the landing. It passes popping, not popping, and riding 8% faster.
+
+### How the map is made
+
+* `art/maps/alpine_kit.py` (Blender, scripted): the asset kit, 26 meshes:
+  spruce, pine, young tree, wind-bent krummholz, dead snag, five boulders, two
+  layered granite outcrops, a cliff face, a rock ledge, two junipers, grass
+  tufts, deadfall, a timber bridge segment and crib pier, the start hut, the
+  finish arch, a sign post, a course flag, a cairn and the distant peaks.
+* `art/maps/alpine_ridge.json`: the design: the terrain recipe (ridge,
+  valleys, summit, creek, treeline, snowline) and every line as control
+  points plus features (position, height, lip angle, landing angle).
+* `art/maps/mapgen.py`: turns the design into the map: carves the hillside to
+  the trails (cut and fill banks, berms banked from the corner speed), shapes
+  each jump on the slope and sizes its gap from a rider speed model (gravity,
+  rolling resistance, drag, braking for corners, the speed a takeoff costs,
+  fitted to the bike), scatters ~41,000 pieces of scenery by altitude, slope
+  and forest cover clear of the trails, and places signs, flags, checkpoints,
+  the start and the finish.
+* `art/maps/build_map.py` (Blender): builds the trail treads and timber and
+  writes `game/assets/maps/alpine_ridge.glb`, `_layout.json`, `_height.bin`
+  and `_mask.bin`.
+* `game/scripts/trail_map.gd`: loads it: the hillside is drawn on the GPU from
+  the heightfield (the same one the collision uses), treads and timber collide
+  exactly as drawn, scenery is instanced per 160 m chunk with draw distances
+  per kind, tree trunks and big rocks near the trails are solid.
+
+```bash
+/opt/tools/bpyenv/bin/python art/maps/alpine_kit.py
+/opt/tools/bpyenv/bin/python art/maps/build_map.py art/maps/alpine_ridge.json
+godot --headless --path game --import
+godot --headless --path game --fixed-fps 120 -s tests/alpine_ride.gd -- [route ...] [nopop|fast]
+python3 art/maps/preview.py art/maps/alpine_ridge.json top_down.png
+```
 
 ## Bails and speed
 

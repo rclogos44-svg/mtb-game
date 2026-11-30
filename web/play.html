@@ -87,7 +87,7 @@
 <div id="overlay">
   <div class="card">
     <h1>MTB <span>Dirt Jump</span></h1>
-    <p class="sub">29&Prime; trail bike, 161&nbsp;mm coil rear / 160&nbsp;mm air fork, simulated through the real linkage. Ride the baseplate, pump the rollers, hit the trail (<span class="keys-only">press 2</span><span class="touch-only">tap Trail</span>), or drop into the big slope line (<span class="keys-only">press 3</span><span class="touch-only">tap Big line</span>).</p>
+    <p class="sub">29&Prime; trail bike, 161&nbsp;mm coil rear / 160&nbsp;mm air fork, simulated through the real linkage. Ride the baseplate, pump the rollers, hit the trail (<span class="keys-only">press 2</span><span class="touch-only">tap Trail</span>), drop into the big slope line (<span class="keys-only">press 3</span><span class="touch-only">tap Big line</span>), or take on <b>Alpine Ridge</b>, a full downhill mountain with five ways down (<span class="keys-only">press 4</span><span class="touch-only">tap Alpine</span>).</p>
     <div class="bar" aria-hidden="true"><i id="fill"></i></div>
     <div id="status">Loading the engine&hellip;</div>
     <button id="play" type="button" disabled>Ride</button>
@@ -97,6 +97,7 @@
       <dt>Pedal</dt><dd>Hold to pedal (right thumb)</dd>
       <dt>Brake</dt><dd>Hold to brake</dd>
       <dt>Hop</dt><dd>Hold to load the suspension, let go to pop</dd>
+      <dt>Alpine</dt><dd>Alpine Ridge: start hut on the summit, steer onto Ridgeback (black), Marmot Meadows (blue) or Scree Chute (red); transfers between them; all finish under the same arch. The clock runs from the start hut</dd>
       <dt>Big line</dt><dd>Top of the big slope line: huge dirt jumps and wooden kickers and a drop. Pedal in and pop every lip</dd>
       <dt>Trail</dt><dd>Top of the trail: rock garden and tabletop jump</dd>
       <dt>Cam &middot; Reset</dt><dd>Change camera &middot; start over</dd>
@@ -108,6 +109,7 @@
       <dt>&darr; &uarr;</dt><dd>&darr; leans back: a wheelie (balance it: hold too long and you loop out, S taps the rear brake), in the air a backflip. &uarr; in the air: frontflip</dd>
       <dt>Space</dt><dd>Hold to load the suspension, release to hop</dd>
       <dt>C</dt><dd>Camera: chase, side view, orbit</dd>
+      <dt>4</dt><dd>Alpine Ridge: a whole mountain. Pick a line at the start signs (black, blue or red), follow the signs to the transfers, race the clock to the finish arch. Signs before each jump give the speed it's built for</dd>
       <dt>3</dt><dd>Big slope line: huge dirt jumps plus wooden kickers and a drop. Hold W and pop each lip (hold Space up the takeoff, let go at the top)</dd>
       <dt>2 &middot; 1</dt><dd>Go to the trail (rock garden + jump) &middot; back to the baseplate</dd>
       <dt>T &middot; R</dt><dd>Slow motion &middot; reset. Crash and you bail: you're back at the start in 3 seconds</dd>
@@ -118,16 +120,17 @@
 </div>
 
 <script>
-  // The engine ships gzipped (to fit the artifact's per-file limit) and both data files use
+  // The engine and the game data ship gzipped (to fit the artifact's per-file limit) and both use
   // .wasm names (a type artifacts serve); map Godot's requests onto them and unpack the engine.
   (function () {
     const realFetch = window.fetch.bind(window);
     window.fetch = function (input, init) {
       const url = typeof input === "string" ? input : (input && input.url) || "";
       if (/index\.pck(\?|$)/.test(url)) {
-        return realFetch("game.pck.wasm").then(function (r) {
+        return realFetch("game.pck.gz.wasm").then(function (r) {
           if (!r.ok) throw new Error("game data download failed (" + r.status + ")");
-          return new Response(r.body, { headers: { "Content-Type": "application/octet-stream" } });
+          const body = r.body.pipeThrough(new DecompressionStream("gzip"));
+          return new Response(body, { headers: { "Content-Type": "application/octet-stream" } });
         });
       }
       if (/index\.wasm(\?|$)/.test(url)) {
@@ -173,7 +176,7 @@
       statusEl.textContent = "Engine ready. Press Ride to start.";
       play.disabled = false;
     }).catch(function (e) { fail("Couldn't start the engine: " + e.message); });
-    statusEl.textContent = "Downloading the engine (about 13 MB)\u2026";
+    statusEl.textContent = "Downloading the engine (about 21 MB)\u2026";
     let tick = 0;
     const timer = setInterval(function () {
       if (!play.disabled) { clearInterval(timer); return; }

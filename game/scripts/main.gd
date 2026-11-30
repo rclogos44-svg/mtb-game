@@ -1,3 +1,4 @@
+class_name Main
 extends Node3D
 ## Test ground: a big flat baseplate with a few rollers and a small drop off to
 ## one side so the suspension has something to do. Builds the bike, camera and
@@ -10,6 +11,8 @@ const HudScript := preload("res://scripts/hud.gd")
 
 var bike: Bike
 var cam: Node3D
+var hud: CanvasLayer
+var alpine: TrailMap
 
 
 func _ready() -> void:
@@ -25,7 +28,7 @@ func _ready() -> void:
 	cam.set("target_path", bike.get_path())
 	add_child(cam)
 	var touch := is_touch()
-	var hud := CanvasLayer.new()
+	hud = CanvasLayer.new()
 	hud.set_script(HudScript)
 	hud.set("bike_path", bike.get_path())
 	hud.set("compact", touch)
@@ -50,8 +53,21 @@ func _unhandled_input(e: InputEvent) -> void:
 		bike.reset_bike(Trail.start_xform())
 	elif e.is_action_pressed("goto_park"):
 		bike.reset_bike(get_node("BigLine").start_xform())
+	elif e.is_action_pressed("goto_alpine"):
+		bike.reset_bike(get_alpine().start_xform())
 	elif e.is_action_pressed("goto_base"):
 		bike.reset_bike(Transform3D(Basis(), Vector3(0, 0.05, 0)))
+
+
+## The Alpine Ridge map is big, so it's only built the first time you go there.
+func get_alpine() -> TrailMap:
+	if alpine == null:
+		alpine = TrailMap.new()
+		alpine.name = "AlpineRidge"
+		add_child(alpine)
+		alpine.bike = bike
+		hud.set("map", alpine)
+	return alpine
 
 
 static func make_bike(xform: Transform3D) -> Bike:
@@ -90,7 +106,7 @@ func _bind_inputs() -> void:
 		"steer_left": [KEY_A, KEY_LEFT], "steer_right": [KEY_D, KEY_RIGHT],
 		"hop": [KEY_SPACE], "reset": [KEY_R], "camera": [KEY_C], "slowmo": [KEY_T],
 		"goto_trail": [KEY_2, KEY_G], "goto_base": [KEY_1],
-		"goto_park": [KEY_3, KEY_P],
+		"goto_park": [KEY_3, KEY_P], "goto_alpine": [KEY_4],
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -132,9 +148,11 @@ func _environment() -> void:
 	env.fog_density = 0.002
 	env.fog_light_color = Color(0.72, 0.8, 0.88)
 	var we := WorldEnvironment.new()
+	we.name = "WorldEnvironment"
 	we.environment = env
 	add_child(we)
 	var sun := DirectionalLight3D.new()
+	sun.name = "Sun"
 	sun.rotation_degrees = Vector3(-48, -35, 0)
 	sun.light_energy = 1.25
 	sun.shadow_enabled = true

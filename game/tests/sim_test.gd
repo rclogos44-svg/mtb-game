@@ -58,6 +58,10 @@ func pilot(_b, _t: float) -> Dictionary:
 			return {"pedal": 1.0 if _b.linear_velocity.length() < line_speed else 0.0, "steer": 0.12 * sin(_t * 2.3)}
 		"hopload":
 			return {"hop": true}
+		"alpine":
+			return {"brake": 1.0}
+		"drive":
+			return {"pedal": 0.5 if _b.linear_velocity.length() < 4.0 else 0.0}
 		"pedalhop":
 			return {"pedal": 1.0, "hop": true}
 		"park":
@@ -601,6 +605,30 @@ func _run(main) -> void:
 				re_air = maxf(re_air, air_run)
 		check("landing from %.0f m at %.0f km/h sticks" % [drop[0], drop[1] * 3.6], landed_d and rise < 0.12 and re_air < 0.06,
 			"rises %.2f m after touchdown, back in the air for %.2f s" % [rise, re_air])
+
+	# Alpine Ridge: the map builds, every route ends at the shared finish, and you
+	# can roll out of the start hut with the clock running (tests/alpine_ride.gd
+	# rides every route end to end; it takes ~10 minutes so it runs on its own)
+	phase = "alpine"
+	var t_build := Time.get_ticks_msec()
+	var alp: TrailMap = main.get_alpine()
+	t_build = Time.get_ticks_msec() - t_build
+	var routes: Array = alp.layout["routes"]
+	var fin: Array = alp.layout["lines"].filter(func(l): return l["id"] == "finish")[0]["pts"]
+	var ends_ok := routes.size() >= 5
+	for r in routes:
+		var e: Array = r["pts"][-1]
+		ends_ok = ends_ok and Vector2(float(e[0]) - float(fin[-1][0]), float(e[2]) - float(fin[-1][2])).length() < 3.0
+	check("Alpine Ridge builds; all %d routes share the finish" % routes.size(), ends_ok and t_build < 8000, "built in %d ms" % t_build)
+	alp.bike = bike
+	bike.reset_bike(alp.start_xform())
+	await wait(1.5)
+	var on_trail := bike.rear.contact and bike.front.contact and absf(roll_deg()) < 5.0
+	check("Alpine Ridge: sits on the trail at the start", on_trail, "roll %.1f" % roll_deg())
+	phase = "drive"
+	await wait(4.0)
+	check("Alpine Ridge: rolling out starts the clock", alp.timing and alp.run_time > 0.5 and not bike.bailed,
+		"timer %s, %.0f km/h" % [alp.timer_text(), bike.speed_kmh()])
 
 	print("RESULT: %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
 	quit(1 if fails else 0)

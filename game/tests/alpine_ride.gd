@@ -1,0 +1,144 @@
+extends SceneTree
+## Rides every Alpine Ridge route (or the ones named on the command line) with
+## a test rider that follows the line, holds the design speed and pops each
+## lip. Reports time, bails and whether it reached the finish.
+##   godot --headless --fixed-fps 120 -s tests/alpine_ride.gd -- [route ...] [fast]
+var m: TrailMap
+var pts: Array = []
+var lips: Array = []
+var idx := 0
+var fast := false
+var log_air := []
+
+func _initialize():
+	var main: Node = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	_run.call_deferred(main)
+
+func _p(i: int) -> Vector3:
+	var a: Array = pts[clampi(i, 0, pts.size() - 1)]
+	return m.to_global(Vector3(float(a[0]), float(a[1]), float(a[2])))
+
+var no_pop := false
+var cur_jump := -1
+var was_air := false
+var jumps := []
+var app_v := {}
+
+func pilot(b: Bike, _t: float) -> Dictionary:
+	var pos := b.global_position
+	# progress along the route (points are 1 m apart)
+	var best := idx
+	var bd := 1e9
+	for k in range(maxi(idx - 5, 0), mini(idx + 40, pts.size())):
+		var d := Vector2(pos.x - _p(k).x, pos.z - _p(k).z).length()
+		if d < bd:
+			bd = d
+			best = k
+	idx = best
+	var v := b.linear_velocity.length()
+	var look := 3.5 + 0.55 * v
+	var tgt := _p(idx + int(look))
+	var lt := b.global_transform.basis.inverse() * (tgt - pos)
+	var ang := atan2(-lt.x, -lt.z)
+	var ground := b.rear.contact or b.front.contact
+	var vt := float(pts[mini(idx + int(v * 0.8) + 2, pts.size() - 1)][3]) * (1.08 if fast else 1.0)
+	var c := {"steer": clampf(ang * 2.6, -1.0, 1.0) if ground else 0.0}
+	if v < vt - 0.4:
+		c["pedal"] = 1.0
+	elif v > vt + 0.6:
+		c["brake"] = clampf((v - vt) * 0.5, 0.2, 1.0)
+	var hop := false
+	for l in lips:
+		var dl := float(l["lip"]) - float(idx)
+		if dl > 0.4 and dl < 6.0 and not String(l["t"]).contains("drop"):
+			hop = true
+	c["hop"] = hop and not no_pop
+	# landing check: where each jump touches down (route metres, from the projected position)
+	var air := not ground
+	for k in lips.size():
+		if absf(float(lips[k]["lip"]) - 14.0 - float(idx)) < 0.8:
+			app_v[k] = int(b.speed_kmh())
+		if absf(float(lips[k]["lip"]) - float(idx)) < 0.8 and cur_jump != k:
+			cur_jump = k
+			jumps.append({"name": lips[k]["name"], "v": int(b.speed_kmh()), "land": -1.0, "res": "?", "want": lips[k]["v_lip"], "app": app_v.get(k, -1), "app_want": lips[k]["v_app"]})
+	if cur_jump >= 0 and was_air and not air and jumps[-1]["land"] < 0.0 and float(idx) > float(lips[cur_jump]["lip"]) + 0.5:
+		var L: Dictionary = lips[cur_jump]
+		var x := float(idx)
+		jumps[-1]["land"] = x
+		jumps[-1]["res"] = "CASED" if (x < float(L["kn"]) - 0.3 and L["t"] != "table") else ("OVER" if x > float(L["end"]) + 1.0 else "ok")
+	was_air = air
+	return c
+
+func _run(main):
+	await physics_frame
+	var bike: Bike = main.bike
+	m = main.get_alpine()
+	var want := []
+	for a in OS.get_cmdline_user_args():
+		if a == "fast":
+			fast = true
+		elif a == "nopop":
+			no_pop = true
+		else:
+			want.append(a)
+	var all_ok := true
+	for r in m.layout["routes"]:
+		if want.size() > 0 and not want.has(r["id"]):
+			continue
+		pts = r["pts"]
+		lips = r["lips"]
+		idx = 0
+		jumps = []
+		cur_jump = -1
+		bike.autopilot = pilot
+		bike.reset_bike(m.route_xform(r["id"]))
+		await physics_frame
+		await physics_frame
+		bike.sim_time = 0.0
+		var bails := []
+		var t := 0.0
+		var stuck := 0.0
+		var last_idx := 0
+		var maxv := 0.0
+		var done := false
+		while t < 400.0:
+			await physics_frame
+			t += 1.0 / 120.0
+			maxv = maxf(maxv, bike.speed_kmh())
+			if bike.bailed and (bails.is_empty() or bails[-1][0] != idx):
+				bails.append([idx, bike.bail_reason])
+				while bike.bailed:
+					await physics_frame
+					t += 1.0 / 120.0
+				# respawned at the last checkpoint: find where that is on the route
+				var best := 0
+				var bd := 1e9
+				for k in pts.size():
+					var d := _p(k).distance_to(bike.global_position)
+					if d < bd:
+						bd = d
+						best = k
+				idx = best
+			if OS.get_environment("TRACE") != "" and idx > int(OS.get_environment("TRACE")) - 25 and idx < int(OS.get_environment("TRACE")) + 25 and Engine.get_physics_frames() % 15 == 0:
+				var lp := m.to_local(bike.global_position)
+				var a: Array = pts[idx]
+				print("  t %.2f idx %d off %.2f dy %.2f v %.1f air %s fwd %s" % [t, idx, Vector2(lp.x - float(a[0]), lp.z - float(a[2])).length(), lp.y - float(a[1]), bike.speed_kmh(), str(not (bike.rear.contact or bike.front.contact)), str(-bike.global_transform.basis.z)])
+			if idx > last_idx:
+				last_idx = idx
+				stuck = 0.0
+			else:
+				stuck += 1.0 / 120.0
+			if stuck > 12.0:
+				print("  stuck at ", m.to_local(bike.global_position), " v ", bike.speed_kmh(), " contact ", bike.rear.contact, bike.front.contact, " frame contacts ", bike.get_contact_count())
+				break
+			if idx >= pts.size() - 3:
+				done = true
+				break
+		var bad := jumps.filter(func(j): return j["res"] != "ok")
+		var ok := done and bails.is_empty() and bad.is_empty()
+		print("   jumps: ", ", ".join(jumps.map(func(j): return "%s app %d(%s) lip %d(%s) %s" % [j["name"], j["app"], str(j["app_want"]), j["v"], str(j["want"]), j["res"]])))
+		all_ok = all_ok and ok
+		print("ROUTE %-10s %s  %5.1f s  reached %d/%d m  max %.0f km/h  bails %s" % [r["id"], "OK  " if ok else "FAIL", t, idx, pts.size(), maxv, str(bails)])
+	print("ALL_OK" if all_ok else "SOME_FAILED")
+	quit()

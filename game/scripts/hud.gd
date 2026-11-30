@@ -10,6 +10,8 @@ var bars := {}
 var help: Label
 var speedo: Control
 var bail_label: Label
+var map: Node            ## a TrailMap while you're on one: shows the run timer
+var timer_label: Label
 
 
 func _ready() -> void:
@@ -46,7 +48,7 @@ func _ready() -> void:
 		vb.add_child(row)
 		bars[k] = pb
 	help = Label.new()
-	help.text = "W pedal   S brake   A/D or Left/Right steer (spin in the air)   Down: wheelie / backflip   Up: frontflip   Space hop\nR reset   1 baseplate   2 trail   3 big line   C camera   T slow-mo   right-drag look   wheel zoom"
+	help.text = "W pedal   S brake   A/D or Left/Right steer (spin in the air)   Down: wheelie / backflip   Up: frontflip   Space hop\nR reset   1 baseplate   2 trail   3 big line   4 Alpine Ridge   C camera   T slow-mo   right-drag look   wheel zoom"
 	help.add_theme_font_size_override("font_size", 13)
 	help.modulate = Color(1, 1, 1, 0.8)
 	help.anchor_top = 1.0
@@ -65,6 +67,12 @@ func _ready() -> void:
 	bail_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	bail_label.visible = false
 	add_child(bail_label)
+	timer_label = Label.new()
+	timer_label.add_theme_font_size_override("font_size", 44 if compact else 34)
+	timer_label.add_theme_color_override("font_outline_color", Color(0.1, 0.08, 0.06))
+	timer_label.add_theme_constant_override("outline_size", 10)
+	timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(timer_label)
 	speedo = Control.new()
 	speedo.set_script(load("res://scripts/speedometer.gd"))
 	speedo.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -84,6 +92,11 @@ func _process(_dt: float) -> void:
 	speedo.position = Vector2(46.0, 196.0) if compact else vs - speedo.size - Vector2(24, 24)
 	speedo.set_speed(bike.speed_kmh(), "gear %d" % (bike.gear + 1), _dt)
 	bail_label.visible = bike.bailed
+	var tt: String = map.timer_text() if map != null else ""
+	timer_label.visible = tt != ""
+	timer_label.text = tt
+	timer_label.size = Vector2(vs.x, 60)
+	timer_label.position = Vector2(0, 110 if compact else 18)
 	if bike.bailed:
 		bail_label.size = Vector2(vs.x, 100)
 		bail_label.position = Vector2(0, vs.y * 0.28)

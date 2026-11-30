@@ -14,6 +14,7 @@ var dist := 4.3
 var _pos := Vector3.ZERO
 var _look := Vector3.ZERO
 var _heading := Vector3.FORWARD
+var _last_center := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -77,6 +78,13 @@ func _process(dt: float) -> void:
 		center = target.focus_point() + Vector3(0, -0.15, 0)
 	elif target is RigidBody3D:
 		center = t * (target as RigidBody3D).center_of_mass + Vector3(0, -0.15, 0)
+	# teleported (a reset, or off to another map): cut straight there
+	if center.distance_to(_last_center) > 25.0:
+		if fwd.length() > 0.1:
+			_heading = fwd.normalized()
+		_look = center
+		_pos = center - _heading * dist + Vector3.UP * 1.5
+	_last_center = center
 	var desired: Vector3
 	match mode:
 		Mode.CHASE:
@@ -92,5 +100,15 @@ func _process(dt: float) -> void:
 	_pos = _pos.lerp(desired, k)
 	_look = _look.lerp(center, 1.0 - exp(-14.0 * dt))
 	_pos.y = maxf(_pos.y, 0.25)
-	cam.global_position = _pos
+	# don't let a hillside, rock or tree get between the camera and the rider
+	var put := _pos
+	var space := get_world_3d().direct_space_state
+	if space:
+		var q := PhysicsRayQueryParameters3D.create(center, _pos)
+		if target is CollisionObject3D:
+			q.exclude = [(target as CollisionObject3D).get_rid()]
+		var hit := space.intersect_ray(q)
+		if not hit.is_empty():
+			put = hit.position + (center - _pos).normalized() * 0.3
+	cam.global_position = put
 	cam.look_at(_look, Vector3.UP)

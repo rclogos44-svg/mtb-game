@@ -5,7 +5,7 @@ extends CanvasLayer
 ## (steer with the left thumb while pedalling and hopping with the right).
 ##
 ## Layout (landscape):
-##   top right  : CAM  PARK  TRAIL  BASE  RESET
+##   top right  : CAM  ALPINE  BIG LINE  TRAIL  BASE  RESET
 ##   left thumb : d-pad: steer / spin left-right; down = wheelie / backflip, up = frontflip
 ##   right thumb: PEDAL (big), BRAKE, HOP
 
@@ -23,7 +23,7 @@ func _ready() -> void:
 	_add("pedal", "pedal", 128.0, "circle", "PEDAL", true)
 	_add("brake", "brake", 98.0, "circle", "BRAKE", true)
 	_add("hop", "hop", 98.0, "circle", "HOP", true)
-	for b in [["cam", "camera", "CAM"], ["park", "goto_park", "BIG LINE"], ["trail", "goto_trail", "TRAIL"], ["base", "goto_base", "BASE"], ["reset", "reset", "RESET"]]:
+	for b in [["cam", "camera", "CAM"], ["alpine", "goto_alpine", "ALPINE"], ["park", "goto_park", "BIG LINE"], ["trail", "goto_trail", "TRAIL"], ["base", "goto_base", "BASE"], ["reset", "reset", "RESET"]]:
 		_add(b[0], b[1], 0.0, "pill", b[2], false)
 	get_viewport().size_changed.connect(_layout)
 	_layout()
@@ -44,9 +44,10 @@ func _layout() -> void:
 	_place("brake", Vector2(w - MARGIN - 400.0, h - MARGIN - 105.0))
 	_place("hop", Vector2(w - MARGIN - 175.0, h - MARGIN - 420.0))
 	var x := w - MARGIN - 85.0
-	for n in ["reset", "base", "trail", "park", "cam"]:
+	var gap := clampf((w - 2.0 * MARGIN - 420.0) / 5.0, 148.0, 175.0)
+	for n in ["reset", "base", "trail", "park", "alpine", "cam"]:
 		_place(n, Vector2(x, MARGIN + 40.0))
-		x -= 190.0
+		x -= gap
 
 
 func _place(n: String, center: Vector2) -> void:
@@ -56,7 +57,7 @@ func _place(n: String, center: Vector2) -> void:
 
 func _add(n: String, action: String, radius: float, kind: String, text: String, passby: bool) -> void:
 	var b := TouchScreenButton.new()
-	var size := Vector2(radius * 2.0, radius * 2.0) if kind != "pill" else Vector2(170, 80)
+	var size := Vector2(radius * 2.0, radius * 2.0) if kind != "pill" else Vector2(142, 76)
 	b.texture_normal = _texture(size, kind, false)
 	b.texture_pressed = _texture(size, kind, true)
 	b.action = action
