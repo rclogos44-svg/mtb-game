@@ -122,6 +122,8 @@ flat-out overshoots to the bottom, like a real tabletop.
   brake (S) to snap the front down.
 * **Flips**: ↓ / ↑ in the air throw a backflip / frontflip (up to 4.5 rad/s, about 1.4 s per flip).
 * **Spins**: ← / → in the air spin the bike (up to 3.8 rad/s, about 1.7 s for a 360); the camera keeps facing the direction of travel.
+* **Turning in a wheelie**: steer while on the back wheel and the rider
+  turns with hips and shoulders, a smooth wide arc with no side-to-side wobble.
 * Let go near the end: the rider spots the landing and stops the rotation
   lined up with the flight path. The tabletop on the trail has enough air for
   a backflip, frontflip or 360 at a moderate pedal.
@@ -162,6 +164,11 @@ and you're put back at the last checkpoint (every 40 m) you rode through.
 | Cornice Cut | transfer | 154 m | off the ridge to the west, a step-down, rollers, joins Marmot Meadows |
 | Hip Transfer | transfer | 178 m | off the ridge to the east, Transfer Gap, rollers, joins Scree Chute |
 | Saddle to Finish | all lines | 278 m | rollers, berms, Saddle Table, Final Table, finish arch |
+
+Berms are banked for riders carrying a good deal more than the design speed
+(up to 44° on the blue line and the finish), and the steering knows about
+banking: holding a turn on a berm wall corners far harder than on flat
+ground, the way a berm should catch you.
 
 All lines meet at the saddle and share the finish. Every route (each line,
 and each line via a transfer) is ridden end to end by

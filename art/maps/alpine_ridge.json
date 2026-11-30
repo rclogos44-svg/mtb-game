@@ -69,14 +69,14 @@
    ],
    "features": [
     {"t": "rocks", "s": 40, "len": 30, "amp": 0.18, "name": "Summit Rocks"},
-    {"t": "drop", "s": 95, "h": 1.3, "ang": 6, "gap": 0.4, "land_ang": 18, "name": "Summit Ledge", "kdrop": 0.35, "v_max": 7.5},
-    {"t": "double", "s": 215, "h": 2.1, "ang": 24, "gap": "auto", "land_ang": 13, "name": "Notch Gap", "kdrop": 0.0},
+    {"t": "drop", "s": 95, "h": 1.6, "ang": 6, "gap": 0.4, "land_ang": 18, "name": "Summit Ledge", "kdrop": 0.35, "v_max": 8.5},
+    {"t": "double", "s": 215, "h": 2.5, "ang": 24, "gap": "auto", "land_ang": 13, "name": "Notch Gap", "kdrop": 0.0},
     {"t": "rocks", "s": 268, "len": 40, "amp": 0.2, "name": "Granite Garden"},
-    {"t": "stepdown", "s": 320, "h": 1.8, "ang": 20, "gap": "auto", "land_ang": 13, "name": "Shelf Step-down", "kdrop": 0.6},
-    {"t": "drop", "s": 420, "h": 1.6, "ang": 6, "gap": 0.4, "land_ang": 18, "name": "Cornice Drop", "kdrop": 0.35, "v_max": 8.5},
-    {"t": "double", "s": 470, "h": 2.3, "ang": 26, "gap": "auto", "land_ang": 13, "name": "Spine Gap", "kdrop": 0.0},
+    {"t": "stepdown", "s": 320, "h": 2.2, "ang": 20, "gap": "auto", "land_ang": 13, "name": "Shelf Step-down", "kdrop": 0.6},
+    {"t": "drop", "s": 420, "h": 1.9, "ang": 6, "gap": 0.4, "land_ang": 18, "name": "Cornice Drop", "kdrop": 0.35, "v_max": 9.5},
+    {"t": "double", "s": 470, "h": 2.7, "ang": 26, "gap": "auto", "land_ang": 13, "name": "Spine Gap", "kdrop": 0.0},
     {"t": "rocks", "s": 540, "len": 35, "amp": 0.2, "name": "Saddle Rocks"},
-    {"t": "double", "s": 600, "h": 2.1, "ang": 24, "gap": "auto", "land_ang": 13, "name": "Saddle Double", "kdrop": 0.0},
+    {"t": "double", "s": 600, "h": 2.5, "ang": 24, "gap": "auto", "land_ang": 13, "name": "Saddle Double", "kdrop": 0.0},
     {"t": "rollers", "s": 700, "n": 3, "len": 8, "h": 0.7}
    ]
   },
@@ -112,17 +112,17 @@
    ],
    "features": [
     {"t": "rollers", "s": 60, "n": 4, "len": 8, "h": 0.6},
-    {"t": "table", "s": 100, "h": 1.0, "ang": 20, "gap": "auto", "land_ang": 12, "name": "Marmot Table", "kdrop": 0.0},
+    {"t": "table", "s": 100, "h": 1.3, "ang": 20, "gap": "auto", "land_ang": 12, "name": "Marmot Table", "kdrop": 0.0},
     {"t": "rollers", "s": 135, "n": 3, "len": 7, "h": 0.5},
-    {"t": "table", "s": 350, "h": 1.1, "ang": 20, "gap": "auto", "land_ang": 12, "name": "Meadow Table", "kdrop": 0.0},
+    {"t": "table", "s": 350, "h": 1.4, "ang": 20, "gap": "auto", "land_ang": 12, "name": "Meadow Table", "kdrop": 0.0},
     {"t": "rollers", "s": 400, "n": 3, "len": 7, "h": 0.5},
-    {"t": "table", "s": 500, "h": 1.0, "ang": 20, "gap": "auto", "land_ang": 12, "name": "Wildflower Table", "kdrop": 0.0},
+    {"t": "table", "s": 500, "h": 1.3, "ang": 20, "gap": "auto", "land_ang": 12, "name": "Wildflower Table", "kdrop": 0.0},
     {"t": "bridge", "s": 620, "len": 24, "name": "Creek Bridge"},
     {"t": "rollers", "s": 690, "n": 4, "len": 7, "h": 0.5},
-    {"t": "table", "s": 760, "h": 1.0, "ang": 20, "gap": "auto", "land_ang": 12, "name": "Larch Table", "kdrop": 0.0},
-    {"t": "table", "s": 820, "h": 1.2, "ang": 20, "gap": "auto", "land_ang": 12, "name": "Twin Tables 1", "kdrop": 0.0},
+    {"t": "table", "s": 760, "h": 1.3, "ang": 20, "gap": "auto", "land_ang": 12, "name": "Larch Table", "kdrop": 0.0},
+    {"t": "table", "s": 820, "h": 1.5, "ang": 20, "gap": "auto", "land_ang": 12, "name": "Twin Tables 1", "kdrop": 0.0},
     {"t": "rollers", "s": 880, "n": 3, "len": 7, "h": 0.5},
-    {"t": "table", "s": 925, "h": 1.2, "ang": 20, "gap": "auto", "land_ang": 12, "name": "Twin Tables 2", "kdrop": 0.0}
+    {"t": "table", "s": 925, "h": 1.5, "ang": 20, "gap": "auto", "land_ang": 12, "name": "Twin Tables 2", "kdrop": 0.0}
    ]
   },
   {
@@ -151,14 +151,14 @@
    ],
    "features": [
     {"t": "rocks", "s": 55, "len": 50, "amp": 0.22, "name": "Scree Field"},
-    {"t": "stepdown", "s": 120, "h": 1.6, "ang": 20, "gap": "auto", "land_ang": 13, "name": "Talus Step-down", "kdrop": 0.6},
-    {"t": "drop", "s": 165, "h": 1.4, "ang": 6, "gap": 0.4, "land_ang": 18, "name": "Boulder Drop", "kdrop": 0.35, "v_max": 7.5},
-    {"t": "wood_drop", "s": 300, "h": 1.8, "ang": 6, "gap": 0.4, "land_ang": 18, "name": "Timber Drop", "kdrop": 0.35, "v_max": 8.5},
+    {"t": "stepdown", "s": 120, "h": 2.0, "ang": 20, "gap": "auto", "land_ang": 13, "name": "Talus Step-down", "kdrop": 0.6},
+    {"t": "drop", "s": 165, "h": 1.7, "ang": 6, "gap": 0.4, "land_ang": 18, "name": "Boulder Drop", "kdrop": 0.35, "v_max": 8.5},
+    {"t": "wood_drop", "s": 300, "h": 2.1, "ang": 6, "gap": 0.4, "land_ang": 18, "name": "Timber Drop", "kdrop": 0.35, "v_max": 9.5},
     {"t": "rocks", "s": 380, "len": 40, "amp": 0.2, "name": "Chute Rocks"},
-    {"t": "double", "s": 568, "h": 2.0, "ang": 24, "gap": "auto", "land_ang": 13, "name": "Scree Double", "kdrop": 0.0},
+    {"t": "double", "s": 568, "h": 2.4, "ang": 24, "gap": "auto", "land_ang": 13, "name": "Scree Double", "kdrop": 0.0},
     {"t": "rocks", "s": 612, "len": 28, "amp": 0.18, "name": "Lower Scree"},
-    {"t": "stepdown", "s": 660, "h": 1.8, "ang": 22, "gap": "auto", "land_ang": 13, "name": "Moraine Step-down", "kdrop": 0.6},
-    {"t": "double", "s": 735, "h": 1.9, "ang": 24, "gap": "auto", "land_ang": 13, "name": "Last Gap", "kdrop": 0.0},
+    {"t": "stepdown", "s": 660, "h": 2.2, "ang": 22, "gap": "auto", "land_ang": 13, "name": "Moraine Step-down", "kdrop": 0.6},
+    {"t": "double", "s": 735, "h": 2.3, "ang": 24, "gap": "auto", "land_ang": 13, "name": "Last Gap", "kdrop": 0.0},
     {"t": "rollers", "s": 800, "n": 3, "len": 8, "h": 0.6}
    ]
   },
@@ -178,7 +178,7 @@
     [-125, 236]
    ],
    "features": [
-    {"t": "stepdown", "s": 45, "h": 1.5, "ang": 18, "gap": "auto", "land_ang": 13, "name": "Cornice Step-down", "kdrop": 0.6},
+    {"t": "stepdown", "s": 45, "h": 1.9, "ang": 18, "gap": "auto", "land_ang": 13, "name": "Cornice Step-down", "kdrop": 0.6},
     {"t": "rollers", "s": 95, "n": 3, "len": 7, "h": 0.5}
    ]
   },
@@ -198,7 +198,7 @@
     [147, 478]
    ],
    "features": [
-    {"t": "double", "s": 85, "h": 1.8, "ang": 22, "gap": "auto", "land_ang": 13, "name": "Transfer Gap", "kdrop": 0.0},
+    {"t": "double", "s": 85, "h": 2.2, "ang": 22, "gap": "auto", "land_ang": 13, "name": "Transfer Gap", "kdrop": 0.0},
     {"t": "rollers", "s": 125, "n": 2, "len": 7, "h": 0.5}
    ]
   },
@@ -220,8 +220,8 @@
    ],
    "features": [
     {"t": "rollers", "s": 40, "n": 3, "len": 7, "h": 0.6},
-    {"t": "table", "s": 125, "h": 1.2, "ang": 20, "gap": "auto", "land_ang": 12, "name": "Saddle Table", "kdrop": 0.0},
-    {"t": "table", "s": 205, "h": 1.4, "ang": 20, "gap": "auto", "land_ang": 12, "name": "Final Table", "kdrop": 0.0}
+    {"t": "table", "s": 125, "h": 1.5, "ang": 20, "gap": "auto", "land_ang": 12, "name": "Saddle Table", "kdrop": 0.0},
+    {"t": "table", "s": 205, "h": 1.7, "ang": 20, "gap": "auto", "land_ang": 12, "name": "Final Table", "kdrop": 0.0}
    ]
   }
  ],

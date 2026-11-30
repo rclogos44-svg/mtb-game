@@ -42,6 +42,7 @@ const MAX_LEAN_TORQUE := 5200.0   # N m
 const MAX_ROLL_RATE_GROUND := 3.0 # rad/s
 const YAW_ASSIST := 120.0         # N m per rad/s of turn-rate error
 const YAW_ASSIST_MAX := 560.0     # N m
+const BERM_G_MAX := 1.3           # extra g a steep berm can add to a held turn
 const GRAV := 9.81
 ## Ray angles round the tyre from straight down (+ = ahead of the axle).
 const WHEEL_RAY_ANGLES := [-0.9, -0.6, -0.35, -0.15, 0.0, 0.15, 0.35, 0.6, 0.9]
@@ -108,6 +109,7 @@ signal bailed_signal(velocity: Vector3)
 signal unbailed_signal
 ## Set to a Callable(bike, time) -> Dictionary to drive the bike without input (tests).
 var autopilot: Callable
+var last_lat_g := 0.0      ## cornering the steering is asking for (g), for tests
 
 var steer_angle := 0.0
 ## What the rider's hands do with the bars (drawn): the path angle plus what
@@ -268,7 +270,13 @@ func _physics_process(dt: float) -> void:
 		steer_hold = minf(steer_hold + dt / STEER_BUILD_TIME, 1.0)
 	var ramp := steer_hold * steer_hold * (3.0 - 2.0 * steer_hold)          # smoothstep
 	var lat_g := lerpf(STEER_LAT_G_TAP, STEER_LAT_G_HELD, ramp) * absf(steer_smooth)
+	# berms: ground banked up on the outside of the turn holds the bike in, so
+	# the same steer asks for a much tighter turn (what a berm is for)
+	lat_g += berm_support(dir, right_b) * absf(steer_smooth) * (0.5 + 0.5 * ramp)
 	var max_steer := minf(0.70, atan(lat_g * GRAV * wb / maxf(speed * speed, 0.01)))
+	last_lat_g = lat_g
+	if wheelie and not front.contact:
+		max_steer *= 0.3          # bars up in the air: the hips do the steering (_wheelie_steer)
 	steer_angle = move_toward(steer_angle, dir * max_steer, 3.5 * dt)
 	# bars: a rider turns the bars well past the path angle (tyre slip, and at
 	# low speed the bars swing a lot); never more than ~40 deg
@@ -334,10 +342,12 @@ func _physics_process(dt: float) -> void:
 		# on one wheel the lone tyre can't hold a full lean, so ease off - unless
 		# the bike is already well over, where the rider keeps full control
 		var leaned := absf(up_b.cross(Vector3.UP).dot(fwd_b)) > sin(deg_to_rad(15.0))
-		_lean_assist(up_b, fwd_b, 1.0 if (both or leaned) else 0.35)
+		_lean_assist(up_b, fwd_b, 1.0 if (both or leaned or wheelie) else 0.35)
 		if both:
 			_yaw_assist(up_b, fwd_b)
 		wheelie = _wheelie(fwd_b, right_b)
+		if wheelie and not front.contact:
+			_wheelie_steer(up_b, fwd_b)
 		if not both and not wheelie:
 			_one_wheel_balance(fwd_b, right_b)
 		# the rider's arms and legs soak up fast pitching (braking dive, landings)
@@ -555,13 +565,19 @@ func _air_control(up_b: Vector3, fwd_b: Vector3, right_b: Vector3) -> void:
 	if flipping:
 		apply_torque(right_b * (FLIP_TORQUE * in_tilt))
 		return
-	# rider keeps the bike lined up with the flight path, but only when it's
-	# roughly pointing that way already, so a flip that's let go carries on
-	# round, then gets stopped as it comes back to the landing (spotting it)
-	if v.length() > 2.0 and fwd_b.dot(v.normalized()) > 0.5:
-		var pitch_err := fwd_b.cross(v.normalized()).dot(right_b)
-		var spot := 1.0 if absf(w.dot(right_b)) < 2.0 else 3.0
-		apply_torque(right_b * (air_pitch_stiffness * pitch_err - air_pitch_damping * spot * 2.5 * w.dot(right_b)))
+	# Let go of a flip: if the bike is wheels-down-ish the rider stops the
+	# rotation and lines it up with the flight path (judged in the bike's own
+	# heading, so a 360 backflip that's still part way round its spin stops
+	# too, instead of carrying on into a second flip). Let go while upside down
+	# and it carries on round, to be caught the same way as it comes upright.
+	var aim := v.normalized()
+	if hf.length() > 0.3 and hv.length() > 1.0:
+		aim = (hf.normalized() * hv.length() + Vector3.UP * v.y).normalized()
+	if v.length() > 2.0 and up_b.dot(Vector3.UP) > 0.3:
+		var ang := atan2(fwd_b.cross(aim).dot(right_b), fwd_b.dot(aim))
+		var rate := w.dot(right_b)
+		var spot := 1.0 if absf(rate) < 2.0 else 3.0
+		apply_torque(right_b * (air_pitch_stiffness * clampf(ang, -1.2, 1.2) - air_pitch_damping * spot * 2.5 * rate))
 
 
 ## Pumping: on the down side of a landing or roller the rider pushes the bike
@@ -608,6 +624,19 @@ func _wheelie(fwd_b: Vector3, right_b: Vector3) -> bool:
 	return true
 
 
+## Turning on the back wheel: with the front in the air the bars do nothing,
+## so the rider steers with hips and shoulders: a smooth, gentle yaw (a wide
+## arc, not the snap of a normal turn), with the side-to-side roll held still
+## so it doesn't wobble.
+func _wheelie_steer(up_b: Vector3, fwd_b: Vector3) -> void:
+	var v_f := linear_velocity.dot(fwd_b)
+	var want := steer_smooth * clampf(1.2 * 3.0 / maxf(absf(v_f), 3.0), 0.3, 1.1)   # rad/s, ~0.35 g
+	var have := angular_velocity.dot(Vector3.UP)
+	apply_torque(Vector3.UP * clampf(260.0 * (want - have), -320.0, 320.0))
+	var hfwd := Vector3(fwd_b.x, 0.0, fwd_b.z).normalized()
+	apply_torque(hfwd * (-260.0 * angular_velocity.dot(hfwd)))
+
+
 ## On one wheel the rider stops a wheelie or a nose-wheelie from going over:
 ## past ~12 degrees off the ground's slope they push the bike back toward level.
 func _one_wheel_balance(fwd_b: Vector3, right_b: Vector3) -> void:
@@ -622,6 +651,27 @@ func _one_wheel_balance(fwd_b: Vector3, right_b: Vector3) -> void:
 	if excess != 0.0:
 		var pitch_rate := angular_velocity.dot(right_b)
 		apply_torque(right_b * (-one_wheel_recovery * excess - 60.0 * pitch_rate))
+
+
+## Extra cornering (in g) the ground's banking gives a turn in direction dir
+## (+1 left): a surface tilted up on the outside of the turn. Flat ground or
+## off-camber gives none.
+func berm_support(dir: float, right_b: Vector3) -> float:
+	if dir == 0.0 or not (rear.contact or front.contact):
+		return 0.0
+	var n := Vector3.ZERO
+	for w in [rear, front]:
+		if w.contact:
+			n += w.normal
+	n = n.normalized()
+	var right_flat := Vector3(right_b.x, 0.0, right_b.z).normalized()
+	# turning left (dir +1) the outside is on the right: the ground normal leans left
+	var tilt := -n.dot(right_flat) * dir
+	if tilt <= 0.02:
+		return 0.0
+	var b := asin(clampf(tilt, 0.0, 0.8))
+	var mu := 0.85
+	return clampf((sin(b) + mu * cos(b)) / maxf(cos(b) - mu * sin(b), 0.25) - mu, 0.0, BERM_G_MAX)
 
 
 ## Turn-in: the rider points the bike where the bars say (kinematic bicycle

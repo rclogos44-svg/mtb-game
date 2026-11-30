@@ -20,6 +20,9 @@ func _p(i: int) -> Vector3:
 	return m.to_global(Vector3(float(a[0]), float(a[1]), float(a[2])))
 
 var no_pop := false
+var human := false
+var brake_over := 1.0     ## only brake this far over the design speed (players carry more)
+var worst_off := [0.0, 0]
 var cur_jump := -1
 var was_air := false
 var jumps := []
@@ -44,10 +47,17 @@ func pilot(b: Bike, _t: float) -> Dictionary:
 	var ground := b.rear.contact or b.front.contact
 	var vt := float(pts[mini(idx + int(v * 0.8) + 2, pts.size() - 1)][3]) * (1.08 if fast else 1.0)
 	var c := {"steer": clampf(ang * 2.6, -1.0, 1.0) if ground else 0.0}
+	if human and ground:
+		# a player on a keyboard: full lock or nothing
+		c["steer"] = signf(ang) if absf(ang) > 0.06 else 0.0
+	var a0: Array = pts[idx]
+	var off := Vector2(pos.x - _p(idx).x, pos.z - _p(idx).z).length()
+	if ground and b.sim_time > 1.0 and off > worst_off[0]:
+		worst_off = [off, idx]
 	if v < vt - 0.4:
 		c["pedal"] = 1.0
-	elif v > vt + 0.6:
-		c["brake"] = clampf((v - vt) * 0.5, 0.2, 1.0)
+	elif v > vt * brake_over + 0.6:
+		c["brake"] = clampf((v - vt * brake_over) * 0.5, 0.2, 1.0)
 	var hop := false
 	for l in lips:
 		var dl := float(l["lip"]) - float(idx)
@@ -80,6 +90,10 @@ func _run(main):
 			fast = true
 		elif a == "nopop":
 			no_pop = true
+		elif a == "human":
+			human = true
+		elif a.begins_with("over="):
+			brake_over = float(a.substr(5))
 		else:
 			want.append(a)
 	var all_ok := true
@@ -90,6 +104,7 @@ func _run(main):
 		lips = r["lips"]
 		idx = 0
 		jumps = []
+		worst_off = [0.0, 0]
 		cur_jump = -1
 		bike.autopilot = pilot
 		bike.reset_bike(m.route_xform(r["id"]))
@@ -137,6 +152,7 @@ func _run(main):
 				break
 		var bad := jumps.filter(func(j): return j["res"] != "ok")
 		var ok := done and bails.is_empty() and bad.is_empty()
+		print("   furthest off the line: %.1f m at %d m" % worst_off)
 		print("   jumps: ", ", ".join(jumps.map(func(j): return "%s app %d(%s) lip %d(%s) %s" % [j["name"], j["app"], str(j["app_want"]), j["v"], str(j["want"]), j["res"]])))
 		all_ok = all_ok and ok
 		print("ROUTE %-10s %s  %5.1f s  reached %d/%d m  max %.0f km/h  bails %s" % [r["id"], "OK  " if ok else "FAIL", t, idx, pts.size(), maxv, str(bails)])

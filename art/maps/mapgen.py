@@ -207,13 +207,14 @@ PEDAL_TO, PEDAL_W = 7.0, 280.0
 # takeoffs cost more than the climb (suspension, tyres, the rider's legs): fitted to the bike
 RAMP_LOSS = 1.2
 RAMP_KEEP = 0.85
-TROUGH = 0.9                    # gaps are dug at most this far below the lip-to-knuckle line
+GAP_MARGIN = 0.85              # the real bike flies a little shorter than the model without a pop
+TROUGH = 1.1                    # gaps are dug at most this far below the lip-to-knuckle line
 LAND_TARGET = 0.5              # design touchdown: this far down the landing
-DESIGN_POP = 0.6                # m/s of pop the design assumes (half a pop)
+DESIGN_POP = 0.35               # m/s of pop the design assumes (half a pop)
 HALF_WIDTH = {"black": 1.5, "red": 1.5, "blue": 1.8, "finish": 2.0, "link": 1.5}
 SHOULDER = 3.6
-SPEED_CAP = {"black": 12.5, "red": 11.5, "blue": 9.5, "finish": 11.0, "link": 11.0}
-CORNER_G = {"black": 0.55, "red": 0.55, "blue": 0.7, "finish": 0.7, "link": 0.55}
+SPEED_CAP = {"black": 14.5, "red": 13.5, "blue": 11.0, "finish": 12.5, "link": 13.0}
+CORNER_G = {"black": 0.65, "red": 0.65, "blue": 0.8, "finish": 0.8, "link": 0.65}
 
 
 class Line:
@@ -463,7 +464,7 @@ def place_jump(ln, f, v_design):
                 lo = mid
             else:
                 hi = mid
-        gap = round(lo, 2)
+        gap = round(lo * GAP_MARGIN, 2)
     P, lip, kn_u, land_end, end = shape(gap)
     # stamp the shape into the surface
     i0, i1 = ln.at(P[0][0]), ln.at(end)
@@ -540,9 +541,12 @@ def place_feature(ln, f, v):
 
 
 def banking(ln, v):
-    mx = math.radians(ln.spec.get("max_bank", 38 if ln.color in ("blue", "finish") else 28))
-    beta = np.arctan(v ** 2 * np.abs(ln.kappa) / G) * ln.spec.get("bank_gain", 1.0)
-    beta = np.where(np.abs(ln.kappa) > 1 / 70.0, beta, beta * 0.3)
+    mx = math.radians(ln.spec.get("max_bank", 44 if ln.color in ("blue", "finish") else 36))
+    # banked for riders carrying a good deal more than the design speed: a berm
+    # should catch you, not just match the speed you were "meant" to be doing
+    vb = np.maximum(v * 1.35, 7.0)
+    beta = np.arctan(vb ** 2 * np.abs(ln.kappa) / G) * ln.spec.get("bank_gain", 1.0)
+    beta = np.where(np.abs(ln.kappa) > 1 / 80.0, beta, beta * 0.3)
     beta = smooth(np.minimum(beta, mx), 24)
     return np.tan(beta) * np.sign(ln.kappa)
 
