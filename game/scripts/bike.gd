@@ -26,9 +26,9 @@ const PUMP_GAIN := 0.35           # pumping adds this share of gravity down the 
 const WHEELIE_LIFT := 1150.0     # N m pull to get the front up
 const WHEELIE_HOLD := 330.0       # N m lean-back while riding it (fades as it comes up)
 const WHEELIE_BRAKE := 1400.0     # N m nose-down from the rear brake
-const FLIP_TORQUE := 330.0        # N m the rider can throw into a flip
-const SPIN_TORQUE := 230.0        # N m for spins
-const MAX_FLIP_RATE := 6.0        # rad/s: a flip takes about a second
+const FLIP_TORQUE := 250.0        # N m the rider can throw into a flip
+const SPIN_TORQUE := 170.0        # N m for spins
+const MAX_FLIP_RATE := 4.5        # rad/s: a flip takes about 1.4 s
 ## 12-speed 10-51 cassette, smallest gear last
 const CASSETTE := [51, 45, 39, 33, 28, 24, 21, 18, 16, 14, 12, 10]  # N per m/s: the rider's legs and arms on a landing
 const TYRE_RELAX_LEN := 0.25      # m
@@ -40,8 +40,8 @@ const STEER_BUILD_TIME := 0.35    # s
 const LEAN_RATE := 3.0            # rad/s the rider can roll the bike
 const MAX_LEAN_TORQUE := 5200.0   # N m
 const MAX_ROLL_RATE_GROUND := 3.0 # rad/s
-const YAW_ASSIST := 160.0         # N m per rad/s of turn-rate error
-const YAW_ASSIST_MAX := 700.0     # N m
+const YAW_ASSIST := 120.0         # N m per rad/s of turn-rate error
+const YAW_ASSIST_MAX := 560.0     # N m
 const GRAV := 9.81
 ## Ray angles round the tyre from straight down (+ = ahead of the axle).
 const WHEEL_RAY_ANGLES := [-0.9, -0.6, -0.35, -0.15, 0.0, 0.15, 0.35, 0.6, 0.9]
@@ -71,7 +71,7 @@ const WHEEL_RAY_ANGLES := [-0.9, -0.6, -0.35, -0.15, 0.0, 0.15, 0.35, 0.6, 0.9]
 @export var air_pitch_damping := 40.0
 @export var one_wheel_recovery := 900.0
 ## A rider can't spin the bike faster than this about its roll / yaw axes (rad/s).
-@export var max_twist_rate := 5.0
+@export var max_twist_rate := 3.8
 
 var geo: Dictionary
 var linkage: RearLinkage
@@ -114,6 +114,7 @@ var steer_angle := 0.0
 ## the tyre's slip and the rider's steering input add on top of it.
 var bar_angle := 0.0
 var steer_hold := 0.0      ## 0..1, how long the current turn has been held
+var steer_smooth := 0.0    ## eased steering input
 var steer_hold_dir := 0.0
 var crank_angle := 0.0
 var cadence_rpm := 0.0
@@ -257,16 +258,18 @@ func _physics_process(dt: float) -> void:
 	var wb: float = geo["wheelbase"]
 	# turning builds up the longer the key is held: a tap gives a gentle line,
 	# holding tightens it to a sharp turn. Reversing starts the build again.
-	var dir := signf(in_steer)
+	# steering input eases in and out (~0.15 s) instead of jumping
+	steer_smooth = move_toward(steer_smooth, in_steer, 7.0 * dt)
+	var dir := signf(steer_smooth) if absf(steer_smooth) > 0.02 else 0.0
 	if dir == 0.0 or dir != steer_hold_dir:
 		steer_hold = 0.0
 	steer_hold_dir = dir
 	if dir != 0.0:
 		steer_hold = minf(steer_hold + dt / STEER_BUILD_TIME, 1.0)
 	var ramp := steer_hold * steer_hold * (3.0 - 2.0 * steer_hold)          # smoothstep
-	var lat_g := lerpf(STEER_LAT_G_TAP, STEER_LAT_G_HELD, ramp) * absf(in_steer)
+	var lat_g := lerpf(STEER_LAT_G_TAP, STEER_LAT_G_HELD, ramp) * absf(steer_smooth)
 	var max_steer := minf(0.70, atan(lat_g * GRAV * wb / maxf(speed * speed, 0.01)))
-	steer_angle = move_toward(steer_angle, dir * max_steer, 5.0 * dt)
+	steer_angle = move_toward(steer_angle, dir * max_steer, 3.5 * dt)
 	# bars: a rider turns the bars well past the path angle (tyre slip, and at
 	# low speed the bars swing a lot); never more than ~40 deg
 	var bar_want := steer_angle * 1.8 + dir * absf(in_steer) * 0.10 * (0.4 + 0.6 * ramp)
@@ -546,7 +549,7 @@ func _air_control(up_b: Vector3, fwd_b: Vector3, right_b: Vector3) -> void:
 		# spin let go and coming round to the direction of travel: the rider
 		# spots the landing and stops it lined up
 		var yaw_err := hf.normalized().cross(hv.normalized()).y
-		apply_torque(Vector3.UP * (260.0 * yaw_err - 75.0 * w.y))
+		apply_torque(Vector3.UP * (560.0 * yaw_err - 160.0 * w.y))
 	else:
 		apply_torque(up_b * (-air_yaw_damping * w.dot(up_b)))
 	if flipping:

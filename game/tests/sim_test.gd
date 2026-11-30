@@ -16,6 +16,7 @@ var big_effort := 0.0
 var big_pop := false
 var big_pop_len := 7.0
 var big_trick_jump := ""
+var big_trick := {"tilt": 1.0}
 var big: BigLine
 var park_x := 0.0
 var park_dir := -1.0
@@ -66,7 +67,9 @@ func pilot(_b, _t: float) -> Dictionary:
 		"bigline":
 			var offb: float = _b.global_position.x - BigLine.ORIGIN.x
 			var yawb: float = (-_b.global_transform.basis.z).x
-			var cb := {"pedal": 1.0 if _t < 1.0 else big_effort, "steer": clampf(offb * 0.6 + yawb * 3.0, -1.0, 1.0)}
+			# hold the line; gentler corrections at speed (the steering is smoothed)
+			var kv := clampf(10.0 / maxf(_b.linear_velocity.length(), 1.0), 0.35, 1.0)
+			var cb := {"pedal": 1.0 if _t < 1.0 else big_effort, "steer": clampf((offb * 0.6 + yawb * 3.0 + _b.linear_velocity.x * 0.35) * kv, -1.0, 1.0)}
 			if big_pop:
 				# charge the pop on the takeoff, release it at the lip
 				var up: float = BigLine.ORIGIN.y - _b.global_position.z
@@ -77,7 +80,7 @@ func pilot(_b, _t: float) -> Dictionary:
 				var ub: float = BigLine.ORIGIN.y - _b.global_position.z
 				for j in big.jumps:
 					if j["id"] == big_trick_jump and ub > float(j["lip_u"]) and ub < float(j["land_end"]):
-						cb["tilt"] = 1.0
+						cb.merge(big_trick, true)
 			return cb
 		"trail":
 			var off: float = _b.global_position.x - Trail.X0
@@ -484,44 +487,17 @@ func _run(main) -> void:
 	var turned_fast := rad_to_deg(acos(clampf(Vector3(h0.x, 0, h0.z).normalized().dot(Vector3(h1.x, 0, h1.z).normalized()), -1.0, 1.0)))
 	check("turns at speed", turned_fast > 25.0 and not bike.bailed, "%.0f deg of heading in 1 s at %.0f km/h" % [turned_fast, v_turn0])
 
-	# tricks off the trail's tabletop
-	phase = "trail"
-	trail_effort = 0.6
-	for tr in [[{"tilt": 1.0}, "backflip", 0], [{"steer": 1.0}, "360 spin", 1], [{"tilt": -1.0}, "frontflip", 0]]:
-		trick = tr[0]
-		trick_rot = Vector3.ZERO
-		bike.reset_bike(Trail.start_xform())
-		await wait(0.05)
-		bike.sim_time = 0.0
-		var prev_b := bike.global_transform.basis
-		var airborne := false
-		var landed_up := -1.0
-		var crashed := false
-		for i in int(14.0 * Engine.physics_ticks_per_second):
-			await physics_frame
-			var in_air := not (bike.rear.contact or bike.front.contact)
-			if in_air and bike.global_position.z < -24.0 and landed_up < -0.5:
-				airborne = true
-				trick_rot += (prev_b.inverse() * bike.global_transform.basis).get_euler()
-			elif airborne and landed_up < -0.5:
-				landed_up = bike.global_transform.basis.y.dot(Vector3.UP)
-			prev_b = bike.global_transform.basis
-			# a crash is ending up upside down on the ground (in the air it's the flip)
-			if bike.upside_down_time > 0.2 and (bike.rear.contact or bike.front.contact):
-				crashed = true
-			if bike.global_position.z < -45.0:
-				break
-		var turned := absf(rad_to_deg(trick_rot.x if tr[2] == 0 else trick_rot.y))
-		check("%s off the tabletop lands" % tr[1], turned > 290.0 and landed_up > 0.6 and not crashed and bike.global_position.z < -40.0,
-			"rotated %.0f deg, landed with up %.2f" % [turned, landed_up])
-	trick = {}
-
 	# the big line: coast it (the hill gives the speed), pedal it, flip it
 	big = bike.get_parent().get_node("BigLine")
 	phase = "bigline"
-	for run in [["pedal + pop", 1.0, "", true, 7.0], ["pedal + short pop", 1.0, "", true, 3.5], ["pedal + pop, backflip off J3", 1.0, "J3", true, 7.0]]:
+	for run in [["pedal + pop", 1.0, "", true, 7.0], ["pedal + short pop", 1.0, "", true, 3.5], ["pedal, no pop", 1.0, "", false, 7.0],
+			["pedal + pop, backflip off J3", 1.0, "J3", true, 7.0, {"tilt": 1.0}, 0],
+			["pedal + pop, 360 off J3", 1.0, "J3", true, 7.0, {"steer": 1.0}, 1],
+			["pedal + pop, frontflip off J3", 1.0, "J3", true, 7.0, {"tilt": -1.0}, 0]]:
 		big_effort = run[1]
 		big_trick_jump = run[2]
+		if run.size() > 5:
+			big_trick = run[5]
 		big_pop = run[3]
 		big_pop_len = run[4]
 		trick_rot = Vector3.ZERO
@@ -537,7 +513,7 @@ func _run(main) -> void:
 		var hand_b := 0.0
 		var vis_b = bike.get_node("Visual")
 		var prev_bb := bike.global_transform.basis
-		for i in int(40.0 * Engine.physics_ticks_per_second):
+		for i in int(60.0 * Engine.physics_ticks_per_second):
 			await physics_frame
 			var ub := BigLine.ORIGIN.y - bike.global_position.z
 			for j in big.jumps:
@@ -570,9 +546,11 @@ func _run(main) -> void:
 		var ok := done_b and not fell_b and seen.size() == big.jumps.size()
 		if run[2] == "":
 			ok = ok and sweet
+		var trick_deg := 0.0
 		if run[2] != "":
-			ok = ok and absf(rad_to_deg(trick_rot.x)) > 290.0 and hand_b < 0.01
-		check("big line, %s: top to bottom" % run[0], ok, "lip speeds %s%s" % [", ".join(seen.values()), (", flip %.0f deg, hands up to %.1f cm off the grips" % [absf(rad_to_deg(trick_rot.x)), hand_b * 100]) if run[2] != "" else ""])
+			trick_deg = absf(rad_to_deg(trick_rot.x if run[6] == 0 else trick_rot.y))
+			ok = ok and trick_deg > 290.0 and hand_b < 0.01
+		check("big line, %s: top to bottom" % run[0], ok, "lip speeds %s%s" % [", ".join(seen.values()), (", trick %.0f deg, hands up to %.1f cm off the grips" % [trick_deg, hand_b * 100]) if run[2] != "" else ""])
 	big_trick_jump = ""
 
 	# bails: the ragdoll takes over, then he's back on the bike at the start

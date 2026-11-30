@@ -454,7 +454,7 @@ func _wood() -> void:
 	var beam_mat := StandardMaterial3D.new()
 	beam_mat.albedo_color = Color(0.40, 0.29, 0.18)
 	beam_mat.roughness = 0.9
-	var half := 1.3
+	var half := 2.0                     # 4 m wide: room to be a bit off the line
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4242
 	for j in jumps:

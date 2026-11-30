@@ -119,8 +119,8 @@ flat-out overshoots to the bottom, like a real tabletop.
   balance it yourself: keep holding and it keeps rising until it loops out
   past the balance point (~35°); ease off ↓ to bring it down, or dab the rear
   brake (S) to snap the front down.
-* **Flips**: ↓ / ↑ in the air throw a backflip / frontflip (up to 6 rad/s, about a second per flip).
-* **Spins**: ← / → in the air spin the bike; the camera keeps facing the direction of travel.
+* **Flips**: ↓ / ↑ in the air throw a backflip / frontflip (up to 4.5 rad/s, about 1.4 s per flip).
+* **Spins**: ← / → in the air spin the bike (up to 3.8 rad/s, about 1.7 s for a 360); the camera keeps facing the direction of travel.
 * Let go near the end: the rider spots the landing and stops the rotation
   lined up with the flight path. The tabletop on the trail has enough air for
   a backflip, frontflip or 360 at a moderate pedal.
@@ -136,8 +136,9 @@ surfaces (each a collision box along the curve), on posts down to the hill.
 
 Ride it pedalling and pop every lip (hold Space up the takeoff, let go at the
 top): every gap was sized by riding the line in the game that way until each
-feature touched down about 40% of the way down its landing; a short pop lands
-them too. Gaps grow with speed, from 10.6 m to 33 m. The design lives in
+feature touched down a bit under halfway down its landing. Landings are long
+(16-29 m, a few degrees shallower than the flight) so a short pop, no pop, or
+even coasting with a pop all land every feature; the timber is 4 m wide. Gaps grow with speed, from 10.6 m to 33 m. The design lives in
 `game/assets/big_line.json`, read by both the game and the blueprint
 (`design/big_line_blueprint.html`).
 
@@ -155,5 +156,7 @@ them too. Gaps grow with speed, from 10.6 m to 33 m. The design lives in
   from the bicycle's steering geometry) while the tyres and lean catch up;
   a tap gives 0.35 g, held 0.85 g within 0.35 s. The bike only tips a little
   into turns (30% of the balance lean, at most 12°); the rider holds it up.
+  Steering input eases in over ~0.15 s; the rider rides the turn with his
+  body (hips to the inside, shoulders in, head turned toward the exit).
 * Front-wheel-first and tail-first landings are ridden out; only landing
   sideways or upside down, or the frame staying on the ground, is a bail.

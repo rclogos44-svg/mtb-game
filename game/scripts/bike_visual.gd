@@ -202,6 +202,7 @@ var spine_bone := -1
 var chest_bone := -1
 var head_bone := -1
 var trick := 0.0                     # 0..1, how far into a trick pose the rider is
+var corner := 0.0                    # smoothed lateral g, + = turning left
 var trick_soft := 0.0                # eased version used for the tuck (spins, frontflips)
 var trick_amp := 1.0                 # how big the tuck is (smaller for spins / frontflips)
 var trick_pitch := 0.0               # +1 backflip, -1 frontflip (smoothed)
@@ -282,6 +283,13 @@ func _rider_body(dt: float) -> void:
 	var ca := bike.crank_angle
 	target.y += -0.035 * attack - 0.012 * attack * (0.5 - 0.5 * cos(2.0 * ca))
 	target.z += -0.02 * attack                                       # hips a touch forward, over the cranks
+	# cornering: the rider rides the turn with his body - hips to the inside
+	# (the bike itself only tips a little), shoulders lean in, eyes ahead
+	var lat_now := 0.0
+	if bike.rear.contact or bike.front.contact:
+		lat_now = clampf(bike.angular_velocity.y * bike.linear_velocity.length() / 9.81, -1.0, 1.0)
+	corner = lerpf(corner, lat_now, 1.0 - exp(-6.0 * dt))
+	target.x += -0.05 * corner
 	target.z += 0.08 * trick * trick_pitch + 0.03 * lay
 	var w := TAU * HIP_FREQ
 	var a := -w * w * (hip_off - target) - 2.0 * HIP_DAMP * w * hip_vel - extra * 0.55
@@ -314,9 +322,9 @@ func _rider_body(dt: float) -> void:
 		var lay_c := trick * maxf(trick_pitch, 0.0)
 		cb.basis = (Basis(Vector3.RIGHT, -0.22 * maxf(trick_soft - lay_c, 0.0) * trick_amp + 0.24 * lay_c) * cb.basis).orthonormalized()
 		skel.set_bone_global_pose(chest_bone, cb)
-	if head_bone >= 0 and trick > 0.01:
+	if head_bone >= 0 and (trick > 0.01 or absf(corner) > 0.02):
 		var hb := skel.get_bone_global_pose(head_bone)
-		var look := Basis(Vector3.UP, 0.6 * trick_soft * trick_amp * trick_spin) * Basis(Vector3.RIGHT, (0.55 + 0.3 * maxf(trick_pitch, 0.0)) * trick_soft * trick_amp * trick_pitch)
+		var look := Basis(Vector3.UP, 0.6 * trick_soft * trick_amp * trick_spin + 0.3 * corner) * Basis(Vector3.RIGHT, (0.55 + 0.3 * maxf(trick_pitch, 0.0)) * trick_soft * trick_amp * trick_pitch)
 		hb.basis = (look * hb.basis).orthonormalized()
 		skel.set_bone_global_pose(head_bone, hb)
 
@@ -327,7 +335,7 @@ func _rider_body(dt: float) -> void:
 		var sp0 := skel.get_bone_global_pose(spine_bone)
 		# shoulders lead a spin; the chest drops toward the bars in a tuck
 		var lay_s := trick * maxf(trick_pitch, 0.0)
-		var twist := Basis(Vector3.UP, bike.bar_angle * 0.6 + 0.45 * trick_soft * trick_amp * trick_spin)
+		var twist := Basis(Vector3.UP, bike.bar_angle * 0.6 + 0.45 * trick_soft * trick_amp * trick_spin) * Basis(Vector3.BACK, 0.2 * corner)
 		var fold := clampf(hip_off.y * 0.8, -0.2, 0.05) - 0.25 * maxf(trick_soft - lay_s, 0.0) * trick_amp + 0.12 * lay_s - 0.16 * attack
 		for k in 16:
 			var sp := sp0

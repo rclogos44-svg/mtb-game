@@ -66,7 +66,7 @@ func _process(dt: float) -> void:
 	if fwd.length() > 0.1:
 		# ease toward the new heading (lerp + normalise: slerp between two almost
 		# equal directions builds a slightly non-unit axis and errors every frame)
-		var nh := _heading.lerp(fwd.normalized(), 1.0 - exp(-4.0 * dt))
+		var nh := _heading.lerp(fwd.normalized(), 1.0 - exp(-3.0 * dt))
 		if nh.length() > 0.01:
 			_heading = nh.normalized()
 	# follow the centre of mass, not the bike's origin (under the bottom
