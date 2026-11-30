@@ -1,0 +1,223 @@
+<title>Dirt Jump Park</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+/* VOICE work: a builder's drawing for people who ride and dig
+   IDEA a cyanotype site plan, the sheet a trail builder pins to the shed wall
+   PICTURE the plan view of the park drawn to scale from the generator's data, every lip, landing, berm and line
+   COLOUR prussian blueprint ground, chalk white lines, one colour per riding line (pro white, mid coral, flow lime, transfer violet)
+   TYPE Barlow Condensed headings + Barlow text, Architects Daughter for drafted labels on the drawings
+   LAYOUT title block across the top with the key figures; plan full width; profiles stacked; schedule table; notes beside photos */
+:root{color-scheme:dark;--bg:#0f3a5f;--deep:#0b2c49;--grid:rgba(190,225,255,.10);--ink:#eef6ff;--soft:#b9d3ea;--rule:rgba(220,238,255,.35);--pro:#ffffff;--mid:#ff8a6b;--flow:#c6f06a;--link:#d9a8ff;--dirt:#e9c79a}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(38px,5.5vw,56px)}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:6px}
+.lede{font-size:18px;max-width:62ch;color:var(--soft);margin:10px 0 0}
+.head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end;border-bottom:2px solid var(--rule);padding-bottom:18px}
+.block{display:grid;grid-template-columns:repeat(4,auto);border:1.5px solid var(--rule)}
+.block div{padding:8px 14px;border-left:1px solid var(--rule)}
+.block div:first-child{border-left:0}
+.block b{display:block;font:700 28px/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.block span{font-size:13px;color:var(--soft)}
+.fig{position:relative;margin-top:22px;border:1.5px solid var(--rule);background:rgba(11,44,73,.55)}
+.fig svg{display:block;width:100%;height:100%}
+#plan{height:clamp(300px,46vw,560px)}
+svg text{font-family:"Architects Daughter",cursive;fill:var(--ink);paint-order:stroke;stroke:var(--deep);stroke-width:4px;stroke-linejoin:round}
+.keys{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:14px}
+.key{display:flex;gap:10px;align-items:baseline;max-width:34ch}
+.key i{flex:none;width:26px;height:4px;border-radius:2px;transform:translateY(-4px)}
+.key b{font-weight:600}
+.key span{color:var(--soft);font-size:14px}
+.prof{height:150px;margin-top:10px}
+.profhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;align-items:baseline;margin-top:22px}
+.profhead b{font:700 20px "Barlow Condensed",sans-serif}
+.profhead span{color:var(--soft);font-size:14px}
+.scroll{overflow-x:auto;margin-top:14px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th{font-weight:600;color:var(--soft);font-size:13px}
+th:nth-child(-n+3),td:nth-child(-n+3){text-align:left}
+td:first-child b{font-family:"Architects Daughter",cursive;font-size:17px}
+tbody tr:hover{background:rgba(255,255,255,.05)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;margin-top:14px}
+.notes{display:grid;gap:14px}
+.note{border-left:3px solid var(--rule);padding-left:14px}
+.note b{display:block;font:700 19px "Barlow Condensed",sans-serif}
+.note p{margin:2px 0 0;color:var(--soft)}
+.shots{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.shots img{display:block;width:100%;border:1.5px solid var(--rule)}
+.shots figcaption{font-size:13px;color:var(--soft);margin-top:4px}
+.small{font-size:14px;color:var(--soft)}
+@media(max-width:820px){.head{grid-template-columns:minmax(0,1fr)}.block{grid-template-columns:repeat(2,auto)}.block div:nth-child(3){border-left:0}.block div:nth-child(n+3){border-top:1px solid var(--rule)}.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--soft)}}
+</style>
+
+<section class="band"><div class="wrap">
+  <div class="head">
+    <div>
+      <h1>Dirt Jump Park</h1>
+      <p class="lede" id="lede">Three lines and a transfer off one 4 m start deck. Steep lips put you high for over a second on every jump, while the gaps stay short.</p>
+    </div>
+    <div class="block" id="block"></div>
+  </div>
+  <div class="fig" id="plan" role="img" aria-label="Plan view of the dirt jump park"></div>
+  <div class="keys" id="keys"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Every line, side on</h2>
+  <p class="small">Height drawn three times true scale, so the jumps read. Dashed arcs are the design flight with a pop; the ground falls 4.5% away from the deck so each line keeps its speed.</p>
+  <div id="profiles"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Jump schedule</h2>
+  <p class="small">Lip speed is what the test rider actually carries onto each lip (pedalling and popping, as the line is ridden). "Lands" is the range of lip speeds that touch down on the landing with a normal pop.</p>
+  <div class="scroll"><table class="stack" id="sched"><thead><tr><th>Jump</th><th>Line</th><th>Type</th><th>Lip</th><th>Lip angle</th><th>Gap</th><th>Landing</th><th>Lip speed</th><th>Air</th><th>Lands, popped</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>The odd ones out</h2>
+  <div class="cols">
+    <div class="notes" id="notes"></div>
+    <div class="shots">
+      <figure style="margin:0"><img src="dj_air1.png" alt="In the game: airborne over the Pro Line"><figcaption>Airborne on the Pro Line</figcaption></figure>
+      <figure style="margin:0"><img src="dj_air2.png" alt="The park from above the start deck"><figcaption>From above the start deck</figcaption></figure>
+      <figure style="margin:0"><img src="dj_start.png" alt="The start deck and the Pro Line sign"><figcaption>The start deck</figcaption></figure>
+      <figure style="margin:0"><img src="dj_side.png" alt="Pro Line jumps from the side"><figcaption>Pro Line doubles from the side</figcaption></figure>
+    </div>
+  </div>
+  <p class="small" style="margin-top:22px">In the game press 5 (or tap DJ PARK); press again to move to the next line's roll-in. Generated by art/maps/dj_park.py from art/maps/dj_park.json; this sheet draws the same data.</p>
+</div></section>
+
+<script>
+{
+const COL = {black: "var(--pro)", red: "var(--mid)", blue: "var(--flow)", link: "var(--link)"};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const f1 = v => (Math.round(v * 10) / 10).toFixed(1);
+const TYPE = {double: "Double", table: "Table", hip: "Hip", transfer: "Transfer", stepup: "Step-up", stepdown: "Step-down"};
+const NOTES = [
+  ["Big Hip", "H1", "The Pro Line's last jump. The takeoff points straight on, the landing is turned 35 degrees to the left, so you cross it diagonally and come out lined up for the berm."],
+  ["Transfer", "T1", "Leave the Mid Line after M2, veer 22 degrees left, and jump across onto a landing that points back down the Pro Line, straight into the hip."],
+  ["Step-up and step-down", "S1", "On the Mid Line: jump up onto a deck 0.6 m higher than the lip, roll across it and off a small kicker onto a landing back down to the ground."],
+  ["Return Berm and pump track", "B1", "After the hip, a 145 degree berm banked at 48 degrees turns you back toward the start, over six rollers you can pump for speed."]
+];
+fetch("dj_park_plan.json").then(r => r.json()).then(P => {
+  const J = P.jumps, lines = P.lines;
+  const ids = Object.keys(J);
+  const airs = ids.map(k => J[k].air || 0).filter(a => a > 0.3);
+  const gaps = ids.map(k => J[k].gap).filter(g => g > 0.3);
+  document.getElementById("block").innerHTML = [
+    [ids.length, "jumps"], [lines.length, "lines"],
+    [f1(Math.min(...airs)) + "\u2013" + f1(Math.max(...airs)) + " s", "air per jump"],
+    [f1(Math.max(...ids.map(k => J[k].h))) + " m", "tallest lip"]
+  ].map(([b, s]) => `<div><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
+  document.getElementById("keys").innerHTML = lines.map(l =>
+    `<div class="key"><i style="background:${COL[l.color] || "#fff"}"></i><div><b>${esc(l.name)}</b> <span>${esc(l.level)}</span></div></div>`).join("");
+
+  // ---------------- plan view: z runs left to right, +x up
+  const plan = document.getElementById("plan");
+  const xs = [], zs = [];
+  for (const l of lines) for (const [x, z] of l.path) { xs.push(x); zs.push(z); }
+  zs.push(P.deck.z0 - P.deck.h / P.deck.back_slope);
+  const z0 = Math.min(...zs) - 4, z1 = Math.max(...zs) + 6, x0 = Math.min(...xs) - 9, x1 = Math.max(...xs) + 9;
+  const drawPlan = () => {
+    const W = plan.clientWidth, H = plan.clientHeight;
+    const k = Math.min(W / (z1 - z0), H / (x1 - x0));
+    const ox = (W - (z1 - z0) * k) / 2, oy = (H - (x1 - x0) * k) / 2;
+    const X = z => ox + (z - z0) * k, Y = x => H - oy - (x - x0) * k;
+    const pt = ([x, z]) => `${X(z).toFixed(1)},${Y(x).toFixed(1)}`;
+    let s = "";
+    // scale bar
+    s += `<g><line x1="${W - 22 - 10 * k}" y1="${H - 18}" x2="${W - 22}" y2="${H - 18}" stroke="var(--ink)" stroke-width="2"/><text x="${W - 22 - 5 * k}" y="${H - 26}" text-anchor="middle" font-size="13">10 m</text></g>`;
+    // deck and its back ramp
+    const d = P.deck, back = d.z0 - d.h / d.back_slope;
+    s += `<rect x="${X(back)}" y="${Y(d.x1)}" width="${X(d.z0) - X(back)}" height="${Y(d.x0) - Y(d.x1)}" fill="rgba(233,199,154,.10)" stroke="var(--rule)" stroke-dasharray="4 4"/>`;
+    s += `<rect x="${X(d.z0)}" y="${Y(d.x1)}" width="${X(d.z1) - X(d.z0)}" height="${Y(d.x0) - Y(d.x1)}" fill="rgba(233,199,154,.22)" stroke="var(--ink)" stroke-width="1.5"/>`;
+    s += `<text x="${X((back + d.z1) / 2)}" y="${Y(d.x0) + 18}" text-anchor="middle" font-size="${W < 520 ? 12 : 14}">start deck ${d.h} m, ramp up the back</text>`;
+    // riding lines under the dirt
+    for (const l of lines) s += `<polyline points="${l.path.map(pt).join(" ")}" fill="none" stroke="${COL[l.color]}" stroke-opacity=".9" stroke-width="${Math.max(2, 1.2 * k)}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="${l.color === "link" ? "6 5" : ""}"/>`;
+    // berms
+    for (const b of P.parts.filter(p => p.kind === "berm")) {
+      const a0 = b.a0 * Math.PI / 180, sg = b.turn > 0 ? 1 : -1, span = Math.abs(b.turn) * Math.PI / 180;
+      const arc = r => { let p = []; for (let i = 0; i <= 30; i++) { const a = a0 + sg * span * i / 30; p.push(pt([b.c[0] + r * Math.sin(a), b.c[1] + r * Math.cos(a)])); } return p; };
+      const o = arc(b.r + 2.3), n = arc(b.r - 1.7).reverse();
+      s += `<polygon points="${o.concat(n).join(" ")}" fill="rgba(233,199,154,.35)" stroke="var(--dirt)" stroke-width="1.5"/>`;
+      s += `<text x="${X(b.c[1])}" y="${Y(b.c[0]) + 5}" text-anchor="middle" font-size="14">berm ${b.bank}\u00b0</text>`;
+    }
+    // ramps, landings, rollers, roll-ins
+    const shade = {takeoff: "rgba(233,199,154,.75)", landing: "rgba(233,199,154,.45)", rollin: "rgba(233,199,154,.35)", rollers: "rgba(233,199,154,.3)", deck: "rgba(233,199,154,.35)", kicker: "rgba(233,199,154,.6)", gapfloor: "rgba(233,199,154,.12)"};
+    for (const p of P.parts) {
+      if (!p.poly || p.kind === "berm") continue;
+      if (!(p.kind in shade)) continue;
+      s += `<polygon points="${p.poly.map(pt).join(" ")}" fill="${shade[p.kind]}" stroke="var(--dirt)" stroke-width="${p.kind === "takeoff" ? 1.6 : 1}"/>`;
+    }
+    // lips and labels
+    for (const id of Object.keys(J)) {
+      const j = J[id];
+      const [lx, lz] = j.lip;
+      s += `<circle cx="${X(lz)}" cy="${Y(lx)}" r="3" fill="var(--ink)"/>`;
+      if (W >= 520 || /^(P1|M1|F1|H1|T1|S1)$/.test(id)) {
+        const up = j.line === "flow" || id === "T1" ? 1 : -1;
+        s += `<text x="${X(lz)}" y="${Y(lx) + up * 16 + (up > 0 ? 6 : 0)}" text-anchor="middle" font-size="${W < 520 ? 11 : 14}">${esc(id)}</text>`;
+      }
+    }
+    // north arrow-ish: direction of travel
+    s += `<g transform="translate(${X(z0) + 18},${22})"><line x1="0" y1="0" x2="34" y2="0" stroke="var(--ink)" stroke-width="2"/><path d="M34,-5 L44,0 L34,5 Z" fill="var(--ink)"/><text x="52" y="5" font-size="13">riding direction, downhill 4.5%</text></g>`;
+    plan.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+  };
+
+  // ---------------- side profiles, 3x vertical
+  const host = document.getElementById("profiles");
+  host.innerHTML = P.routes.map((r, i) => `<div class="profhead"><b>${esc(r.name)}</b><span>${r.profile.length} m, ${r.lips.length} jumps</span></div><div class="fig prof" id="pf${i}"></div>`).join("");
+  const routeCol = id => COL[(lines.find(l => l.id === id) || {color: "link"}).color] || "var(--link)";
+  const drawProf = (r, el) => {
+    const W = el.clientWidth, H = el.clientHeight, pr = r.profile;
+    const ys = pr.map(p => p[1]).concat(r.lips.map(id => J[id].apex || 0));
+    const ymin = Math.min(...ys) - 0.3, ymax = Math.max(...ys) + 0.4;
+    const kx = (W - 24) / pr.length, ky = Math.min(kx * 3, (H - 28) / (ymax - ymin));
+    const X = i => 12 + i * kx, Y = y => H - 12 - (y - ymin) * ky;
+    const near = (x, z) => { let b = 0, bd = 1e9; pr.forEach((p, i) => { const dd = (p[2] - x) ** 2 + (p[3] - z) ** 2; if (dd < bd) { bd = dd; b = i; } }); return b; };
+    let s = `<path d="M${X(0)},${H} ${pr.map(p => `L${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(" ")} L${X(pr.length - 1)},${H} Z" fill="rgba(233,199,154,.30)" stroke="var(--dirt)" stroke-width="1.5"/>`;
+    const c = routeCol(r.id === "transfer" ? "transfer" : r.id);
+    for (const id of r.lips) {
+      const j = J[id];
+      const i0 = near(j.lip[0], j.lip[1]);
+      const i2 = j.td ? near(j.td[0], j.td[1]) : i0 + Math.max(j.gap, 1) + 2;
+      if (i2 <= i0) continue;
+      const y0 = j.lip[2], y2 = pr[Math.min(i2, pr.length - 1)][1], ap = Math.max(j.apex || y0, y0, y2);
+      const hgt = ap - (y0 + y2) / 2;
+      let d = "";
+      for (let t = 0; t <= 1.0001; t += 0.05) { const ii = i0 + (i2 - i0) * t, yy = (1 - t) * y0 + t * y2 + 4 * hgt * t * (1 - t); d += (t ? " L" : "M") + X(ii).toFixed(1) + "," + Y(yy).toFixed(1); }
+      s += `<path d="${d}" fill="none" stroke="${c}" stroke-width="2" stroke-dasharray="5 4"/>`;
+      s += `<text x="${X((i0 + i2) / 2)}" y="${Math.max(Y(ap) - 6, 14)}" text-anchor="middle" font-size="${W < 520 ? 11 : 13}">${esc(id)}</text>`;
+    }
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+  };
+  const draws = () => { drawPlan(); P.routes.forEach((r, i) => drawProf(r, document.getElementById("pf" + i))); };
+  const ro = new ResizeObserver(draws);
+  ro.observe(document.body);
+
+  // ---------------- schedule
+  const lname = id => (lines.find(l => l.id === id) || {}).name || id;
+  const order = lines.flatMap(l => l.jumps);
+  document.querySelector("#sched tbody").innerHTML = order.map(id => {
+    const j = J[id], l = lines.find(x => x.id === j.line) || {};
+    const w = j.win1 ? `${j.win1[0]}\u2013${j.win1[1]} km/h` : "\u2013";
+    const cells = [
+      ["Jump", `<b>${esc(id)}</b>`], ["Line", `<span class="dot" style="background:${COL[l.color] || "#fff"}"></span>${esc(lname(j.line))}`],
+      ["Type", esc(TYPE[j.t] || j.t) + (j.turn ? ` ${Math.abs(j.turn)}\u00b0` : "")], ["Lip", f1(j.h) + " m"], ["Lip angle", j.ang + "\u00b0"],
+      ["Gap", j.gap > 0.2 ? f1(j.gap) + " m" : "\u2013"], ["Landing", j.hk ? f1(j.hk) + " m" : "\u2013"], ["Lip speed", j.v_lip + " km/h"],
+      ["Air", j.air ? f1(j.air) + " s" : "\u2013"], ["Lands, popped", w]];
+    return `<tr>${cells.map(([l, v]) => `<td data-l="${esc(l)}">${v}</td>`).join("")}</tr>`;
+  }).join("");
+  document.getElementById("notes").innerHTML = NOTES.map(([t, id, p]) => `<div class="note"><b>${esc(t)}</b><p>${esc(p)}</p></div>`).join("");
+}).catch(() => { document.getElementById("plan").textContent = "The plan data didn't load."; });
+}
+</script>

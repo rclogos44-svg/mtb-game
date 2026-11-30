@@ -86,19 +86,32 @@ func pilot(b: Bike, _t: float) -> Dictionary:
 			app_v[k] = int(b.speed_kmh())
 		if absf(float(lips[k]["lip"]) - float(idx)) < 0.8 and cur_jump != k:
 			cur_jump = k
-			jumps.append({"name": lips[k]["name"], "v": int(b.speed_kmh()), "land": -1.0, "res": "?", "want": lips[k]["v_lip"], "app": app_v.get(k, -1), "app_want": lips[k]["v_app"]})
+			jumps.append({"id": lips[k].get("id", ""), "name": lips[k]["name"], "v": int(b.speed_kmh()), "land": -1.0, "res": "?", "want": lips[k]["v_lip"], "app": app_v.get(k, -1), "app_want": lips[k]["v_app"]})
+	if cur_jump >= 0 and air and not was_air and not jumps[-1].has("launch"):
+		var lv := b.linear_velocity
+		jumps[-1]["launch"] = [snappedf(lv.length() * 3.6, 0.1), snappedf(rad_to_deg(atan2(lv.y, Vector2(lv.x, lv.z).length())), 0.1)]
+	if cur_jump >= 0 and was_air and not air and jumps[-1].has("launch") and not jumps[-1].has("td"):
+		jumps[-1]["td"] = snappedf(b.linear_velocity.length() * 3.6, 0.1)
 	if cur_jump >= 0 and was_air and not air and jumps[-1]["land"] < 0.0 and float(idx) > float(lips[cur_jump]["lip"]) + 0.5:
 		var L: Dictionary = lips[cur_jump]
 		var x := float(idx)
 		jumps[-1]["land"] = x
-		jumps[-1]["res"] = "CASED" if (x < float(L["kn"]) - 0.3 and L["t"] != "table") else ("OVER" if x > float(L["end"]) + 1.0 else "ok")
+		if L.has("knx"):
+			# dirt jumps: where it touched down past the knuckle, along the flight
+			var hv := Vector3(b.linear_velocity.x, 0, b.linear_velocity.z).normalized()
+			var kp := m.to_global(Vector3(float(L["knx"]), 0, float(L["knz"])))
+			var past := (b.global_position - kp).dot(hv)
+			jumps[-1]["land"] = past
+			jumps[-1]["res"] = "CASED" if (past < -0.3 and L["t"] != "table") else ("OVER" if past > 6.0 else ("short" if past < 0.6 and L["t"] != "table" else "ok"))
+		else:
+			jumps[-1]["res"] = "CASED" if (x < float(L["kn"]) - 0.3 and L["t"] != "table") else ("OVER" if x > float(L["end"]) + 1.0 else "ok")
 	was_air = air
 	return c
 
 func _run(main):
 	await physics_frame
 	var bike: Bike = main.bike
-	m = main.get_alpine()
+	m = main.get_dj() if OS.get_environment("MAP") == "dj" else main.get_alpine()
 	var want := []
 	for a in OS.get_cmdline_user_args():
 		if a == "fast":
@@ -137,7 +150,8 @@ func _run(main):
 			t += 1.0 / 120.0
 			maxv = maxf(maxv, bike.speed_kmh())
 			if bike.bailed and (bails.is_empty() or bails[-1][0] != idx):
-				bails.append([idx, bike.bail_reason, snappedf(t, 0.1), m.to_local(bike.global_position)])
+				var fwdb := -bike.global_transform.basis.z
+				bails.append([idx, bike.bail_reason, snappedf(t, 0.1), m.to_local(bike.global_position), bike.get_colliding_bodies().map(func(c): return c.name), "pitch %.0f" % rad_to_deg(asin(fwdb.y)), "rear %s front %s" % [bike.rear.contact, bike.front.contact], "rear_s %.2f/%.2f" % [bike.rear.s, bike.rear.travel]])
 				while bike.bailed:
 					await physics_frame
 					t += 1.0 / 120.0
@@ -166,12 +180,13 @@ func _run(main):
 			if idx >= pts.size() - 3:
 				done = true
 				break
-		var bad := jumps.filter(func(j): return j["res"] != "ok")
+		var bad := jumps.filter(func(j): return j["res"] != "ok" and j["res"] != "short")
 		var ok := done and bails.is_empty() and bad.is_empty()
 		print("   furthest off the line: %.1f m at %d m" % worst_off)
 		print("   berms: steepest %.0f deg, bike off square to the surface by up to %.0f deg, bike leaned up to %.0f deg" % berm_stats)
 		berm_stats = [0.0, 0.0, 0.0]
-		print("   jumps: ", ", ".join(jumps.map(func(j): return "%s app %d(%s) lip %d(%s) %s" % [j["name"], j["app"], str(j["app_want"]), j["v"], str(j["want"]), j["res"]])))
+		print("   speeds: ", JSON.stringify(jumps.map(func(j): return [j["id"], j["v"], j["res"], snappedf(j["land"], 0.1), j.get("launch", []), j.get("td", 0)])))
+		print("   jumps: ", ", ".join(jumps.map(func(j): return "%s app %d(%s) lip %d(%s) %s %.1f" % [j["name"], j["app"], str(j["app_want"]), j["v"], str(j["want"]), j["res"], j["land"]])))
 		all_ok = all_ok and ok
 		print("ROUTE %-10s %s  %5.1f s  reached %d/%d m  max %.0f km/h  bails %s" % [r["id"], "OK  " if ok else "FAIL", t, idx, pts.size(), maxv, str(bails)])
 	print("ALL_OK" if all_ok else "SOME_FAILED")

@@ -13,6 +13,7 @@ var bike: Bike
 var cam: Node3D
 var hud: CanvasLayer
 var alpine: TrailMap
+var dj: TrailMap
 
 
 func _ready() -> void:
@@ -53,6 +54,10 @@ func _unhandled_input(e: InputEvent) -> void:
 		bike.reset_bike(Trail.start_xform())
 	elif e.is_action_pressed("goto_park"):
 		bike.reset_bike(get_node("BigLine").start_xform())
+	elif e.is_action_pressed("goto_dj"):
+		var first := dj == null
+		var park := get_dj()
+		bike.reset_bike(park.line_start_xform(park._start_line) if first else park.next_start())
 	elif e.is_action_pressed("goto_alpine"):
 		bike.reset_bike(get_alpine().start_xform())
 	elif e.is_action_pressed("goto_base"):
@@ -68,6 +73,18 @@ func get_alpine() -> TrailMap:
 		alpine.bike = bike
 		hud.set("map", alpine)
 	return alpine
+
+
+## The dirt jump park, also built the first time you go there. Pressing 5
+## again moves you to the next line's roll-in.
+func get_dj() -> TrailMap:
+	if dj == null:
+		dj = TrailMap.new()
+		dj.map_id = "dj_park"
+		dj.name = "DirtJumpPark"
+		add_child(dj)
+		dj.bike = bike
+	return dj
 
 
 static func make_bike(xform: Transform3D) -> Bike:
@@ -106,7 +123,7 @@ func _bind_inputs() -> void:
 		"steer_left": [KEY_A, KEY_LEFT], "steer_right": [KEY_D, KEY_RIGHT],
 		"hop": [KEY_SPACE], "reset": [KEY_R], "camera": [KEY_C], "slowmo": [KEY_T],
 		"goto_trail": [KEY_2, KEY_G], "goto_base": [KEY_1],
-		"goto_park": [KEY_3, KEY_P], "goto_alpine": [KEY_4],
+		"goto_park": [KEY_3, KEY_P], "goto_alpine": [KEY_4], "goto_dj": [KEY_5],
 	}
 	for action in keys:
 		if not InputMap.has_action(action):

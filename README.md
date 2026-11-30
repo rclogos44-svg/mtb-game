@@ -21,13 +21,14 @@ a climb, a rock-garden descent and a tabletop jump with a long landing.
 | 2 / G, 1 | | Go to the top of the trail, back to the baseplate |
 | 3 / P | | Top of the big slope line |
 | 4 | | Alpine Ridge (a whole downhill mountain, see below) |
+| 5 | | Dirt jump park; press again for the next line's roll-in |
 | C | X | Camera: chase → side (best for watching suspension) → orbit |
 | T | Back | Slow motion |
 | Right-drag, mouse wheel | | Look around, zoom |
 
 On a phone or tablet, on-screen buttons appear instead (turn the phone
 sideways): a d-pad for the left thumb (steer/spin, wheelie/flips), PEDAL / BRAKE / HOP with the right, and
-CAM / ALPINE / BIG LINE / TRAIL / BASE / RESET along the top. Several fingers work at once.
+CAM / DJ PARK / ALPINE / BIG LINE / TRAIL / BASE / RESET along the top. Several fingers work at once.
 
 A speedometer dial sits bottom right (on phones, under the info panel).
 
@@ -208,6 +209,34 @@ godot --headless --path game --import
 godot --headless --path game --fixed-fps 120 -s tests/alpine_ride.gd -- [route ...] [nopop|fast]
 python3 art/maps/preview.py art/maps/alpine_ridge.json top_down.png
 ```
+
+## Dirt jump park
+
+Press 5 (or tap DJ PARK); press again to move to the next roll-in. A 4 m start
+deck with three roll-ins and a ramp up the back, in a clearing in the woods.
+The riding area falls away at 4.5% so each line keeps its speed.
+
+| Line | Jumps |
+|---|---|
+| Pro Line (expert) | P1-P4 doubles, lips 1.5-1.9 m at 40-42°, then the Big Hip (landing turned 35°), the Return Berm (145°, banked 48°) and six pump rollers back |
+| Mid Line (intermediate) | M1-M3 doubles at 36-38°, a step-up onto a deck 0.6 m higher, a step-down off its end |
+| Flow Line (beginner) | three tables you can roll or case, rollers, one small double |
+| Transfer | leave the Mid Line after M2, veer 22°, jump across onto a landing that points down the Pro Line into the hip |
+
+Steep lips, short gaps (1-4 m, partly filled, so coming up short is rough but
+rideable), tall steep landings with long round transitions, and 1.1-1.5 s
+of air on every jump. Each landing is placed so the speed the rider really
+carries onto the lip, with a pop, touches down on the landing's steep part:
+the sizes were found by riding every line with the test rider and feeding the
+measured lip speeds back in. Pop off a lip steeper than about 33° and the
+rider springs up rather than back along the tilted bike.
+
+* `art/maps/dj_park.json`: the design (lines, jump heights and angles, the
+  measured lip speeds); `art/maps/dj_park.py` builds the heightfield, masks,
+  scenery, routes and `design/dj_park_plan.json`.
+* `design/dj_park_blueprint.html`: the blueprint, drawn from that plan.
+* `MAP=dj godot --headless --path game --fixed-fps 120 -s tests/alpine_ride.gd -- [pro|mid|flow|transfer] [fast]`
+  rides the lines.
 
 ## Bails and speed
 

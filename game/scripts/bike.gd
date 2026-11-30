@@ -733,7 +733,13 @@ func _hop(grounded: bool, up_b: Vector3, fwd_b: Vector3, com_g: Vector3, dt: flo
 		apply_central_force(Vector3.DOWN * mass * GRAV * 0.6 * hop_charge)
 	elif hop_charge > 0.0:
 		if grounded:
-			var j := up_b * mass * (1.2 + 1.5 * hop_charge)
+			# off a steep dirt jump lip a rider springs upward, not backward along the
+			# tilted bike (which would throw away forward speed): above ~33 deg of
+			# pitch the pop turns toward straight up
+			var pitch := asin(clampf(fwd_b.y, -1.0, 1.0))
+			var steep := clampf((pitch - deg_to_rad(33.0)) / deg_to_rad(7.0), 0.0, 1.0)
+			var pop_dir := up_b.lerp(Vector3.UP, steep).normalized()
+			var j := pop_dir * mass * (1.2 + 1.5 * hop_charge)
 			apply_impulse(j, com_g - global_position - fwd_b * 0.05)
 		hop_charge = 0.0
 

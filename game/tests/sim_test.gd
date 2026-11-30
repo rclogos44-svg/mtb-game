@@ -630,5 +630,15 @@ func _run(main) -> void:
 	check("Alpine Ridge: rolling out starts the clock", alp.timing and alp.run_time > 0.5 and not bike.bailed,
 		"timer %s, %.0f km/h" % [alp.timer_text(), bike.speed_kmh()])
 
+	# Dirt jump park: builds, and each press of 5 puts you on the next roll-in
+	phase = "alpine"
+	var djp: TrailMap = main.get_dj()
+	var seen := {}
+	for i in 3:
+		bike.reset_bike(djp.next_start())
+		await wait(0.8)
+		seen[djp._start_line] = bike.rear.contact and bike.front.contact
+	check("Dirt jump park: three roll-ins, the bike sits on each start", seen.size() == 3 and seen.values().all(func(v): return v), str(seen))
+
 	print("RESULT: %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
 	quit(1 if fails else 0)

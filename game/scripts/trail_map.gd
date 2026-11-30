@@ -42,10 +42,17 @@ var checkpoints: Array = []
 var _last_cp := -1
 
 
+var is_dj := false      ## a dirt jump park: no trail meshes, start hut, finish or clock
+
+
 func _ready() -> void:
-	position = ORIGIN
 	var f := FileAccess.open("res://assets/maps/%s_layout.json" % map_id, FileAccess.READ)
 	layout = JSON.parse_string(f.get_as_text())
+	is_dj = layout.get("kind", "") == "dj"
+	position = ORIGIN
+	if layout.has("origin"):
+		var o: Array = layout["origin"]
+		position = Vector3(float(o[0]), float(o[1]), float(o[2]))
 	_load_kit()
 	_terrain_and_trails()
 	_heightfield()
@@ -70,6 +77,8 @@ func _load_kit() -> void:
 
 
 func _terrain_and_trails() -> void:
+	if not ResourceLoader.exists("res://assets/maps/%s.glb" % map_id):
+		return
 	var scene: Node3D = load("res://assets/maps/%s.glb" % map_id).instantiate()
 	scene.name = "MapMeshes"
 	add_child(scene)
@@ -360,6 +369,18 @@ func _flags() -> void:
 
 
 func _start_finish() -> void:
+	if is_dj:
+		var st: Dictionary = layout["markers"]["start"]
+		start_pos = Vector3(float(st["x"]), float(st["y"]), float(st["z"]))
+		var lab := Label3D.new()
+		lab.text = String(layout["name"]).to_upper()
+		lab.font_size = 96
+		lab.pixel_size = 0.014
+		lab.modulate = Color(0.95, 0.9, 0.8)
+		lab.outline_size = 18
+		lab.position = start_pos + Vector3(0, 3.2, -7.0)
+		add_child(lab)
+		return
 	# the start hut sits just uphill of the first metres of trail, its gate facing down
 	var sx := transform.affine_inverse() * start_xform()
 	start_pos = sx.origin
@@ -396,6 +417,25 @@ func _start_finish() -> void:
 
 ## Distant peaks all round, and a skirt under the edges of the map.
 func _backdrop() -> void:
+	if is_dj:
+		# open ground all round, following the park's own fall: level behind the
+		# start deck, then the same gentle downhill grade as the riding area
+		var grade := float(layout.get("grade", 0.045))
+		var z_top := float(layout.get("grade_from", 0.0))
+		var gm := StandardMaterial3D.new()
+		gm.albedo_color = Color(0.27, 0.36, 0.17)
+		gm.roughness = 1.0
+		for part in [[Vector3(0, -0.25, z_top - 1000.0), 0.0], [Vector3(0, -0.25 - grade * 1000.0, z_top + 1000.0), atan(grade)]]:
+			var g := MeshInstance3D.new()
+			var plane := PlaneMesh.new()
+			plane.size = Vector2(3000, 2000.0 / cos(part[1]))
+			g.mesh = plane
+			g.material_override = gm
+			g.position = part[0]
+			g.rotation.x = part[1]
+			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(g)
+		return
 	if kit_meshes.has("Backdrop"):
 		var bd := MeshInstance3D.new()
 		bd.mesh = kit_meshes["Backdrop"]
@@ -421,12 +461,32 @@ func _backdrop() -> void:
 ## Spawn at the top, in the start hut gate, facing down the start ramp.
 func start_xform() -> Transform3D:
 	var st: Dictionary = layout["markers"]["start"]
+	if is_dj:
+		return line_start_xform(_start_line)
 	var ln: Dictionary = layout["lines"][0]
 	var p0: Array = ln["pts"][0]
 	var p1: Array = ln["pts"][2]
 	var pos := Vector3(float(p0[0]), float(p0[1]) + 0.05, float(p0[2]))
 	var dir := Vector3(float(p1[0]) - pos.x, 0, float(p1[2]) - pos.z).normalized()
 	return global_transform * Transform3D(Basis(Vector3.UP, atan2(-dir.x, -dir.z)), pos)
+
+
+var _start_line := "mid"
+
+
+## Dirt jump park: the top of a line's roll-in, on the start deck.
+func line_start_xform(line_id: String) -> Transform3D:
+	var starts: Dictionary = layout["markers"]["starts"]
+	var st: Dictionary = starts.get(line_id, layout["markers"]["start"])
+	return global_transform * Transform3D(Basis(Vector3.UP, float(st["yaw"])),
+		Vector3(float(st["x"]), float(st["y"]) + 0.05, float(st["z"])))
+
+
+## Each press: the next line's roll-in (Pro, Mid, Flow, round again).
+func next_start() -> Transform3D:
+	var ids: Array = layout["markers"]["starts"].keys()
+	_start_line = ids[(ids.find(_start_line) + 1) % ids.size()]
+	return line_start_xform(_start_line)
 
 
 ## Start of a route (for tests): its first point, facing along it.
@@ -453,6 +513,10 @@ func route(route_id: String) -> Dictionary:
 const ENV := {"fog_density": 0.0004, "fog_light_color": Color(0.70, 0.78, 0.90),
 	"sky_top": Color(0.20, 0.42, 0.78), "sky_horizon": Color(0.66, 0.76, 0.88), "sun_energy": 1.35,
 	"sun_rot": Vector3(-42, -150, 0)}
+## The dirt jump park: a clear afternoon in a clearing in the woods.
+const DJ_ENV := {"fog_density": 0.0009, "fog_light_color": Color(0.74, 0.80, 0.86),
+	"sky_top": Color(0.22, 0.45, 0.80), "sky_horizon": Color(0.68, 0.78, 0.88), "sun_energy": 1.4,
+	"sun_rot": Vector3(-38, -130, 0)}
 var _env_saved := {}
 var _env_on := false
 
@@ -471,7 +535,7 @@ func _apply_env(on: bool) -> void:
 		_env_saved = {"fog_density": env.fog_density, "fog_light_color": env.fog_light_color,
 			"sky_top": sm.sky_top_color, "sky_horizon": sm.sky_horizon_color, "sun_energy": sun.light_energy,
 			"sun_rot": sun.rotation_degrees, "shadow": sun.directional_shadow_max_distance}
-	var e: Dictionary = ENV if on else _env_saved
+	var e: Dictionary = (DJ_ENV if is_dj else ENV) if on else _env_saved
 	env.fog_density = e["fog_density"]
 	env.fog_light_color = e["fog_light_color"]
 	sm.sky_top_color = e["sky_top"]
@@ -488,7 +552,7 @@ func _physics_process(delta: float) -> void:
 	var inside := p.x > float(g["x0"]) and p.z > float(g["z0"]) and p.x < float(g["x0"]) + float(g["nx"]) * float(g["step"]) \
 		and p.z < float(g["z0"]) + float(g["nz"]) * float(g["step"])
 	_apply_env(inside)
-	if not inside:
+	if not inside or is_dj:
 		timing = false
 		return
 	# the clock starts when you roll out of the start area, stops under the arch
