@@ -20,6 +20,7 @@ func _run() -> void:
 	await test_terrain()
 	test_undo_paths()
 	await test_dirt_pieces()
+	await test_wood_pieces()
 	print("RESULT: %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
 	quit(1 if fails else 0)
 
@@ -281,3 +282,69 @@ func test_dirt_pieces() -> void:
 		n.free()
 	check("every dirt type builds with defaults", all_ok, bad)
 	check("lips metadata matches the mesh", lips_ok, lip_info)
+
+
+# ------------------------------------------------------------------ Task 5: wood, start, scenery
+func frames(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+
+func test_wood_pieces() -> void:
+	var m := BuilderMap.new_plot(100.0, 150.0, 0.0)
+	var sk := place(m, "skinny", {"width": 0.3, "height": 0.5}, Vector3(10, 0, 10))
+	await frames(2)
+	var mid: Vector3 = sk.get_meta("surface_mid")
+	var on := ray_down(sk, mid.x + 0.1, mid.z)
+	var off := ray_down(sk, mid.x + 0.2, mid.z)
+	check("skinny surface is solid and narrow", absf(on - 0.5) < 0.03 and not (off > 0.1), "on %.3f off %.3f" % [on, off])
+	sk.queue_free()
+
+	var wr := place(m, "wallride", {"angle": 70.0}, Vector3(20, 0, 10))
+	await frames(2)
+	var wm: Vector3 = wr.get_meta("surface_mid")
+	var hit := ray_hit(wr, wm.x, wm.z)
+	var wang := rad_to_deg(Vector3(hit.get("normal", Vector3.UP)).angle_to(Vector3.UP)) if hit else -1.0
+	check("wallride is steep and rideable", absf(wang - 70.0) < 1.5, "normal angle %.1f" % wang)
+	wr.queue_free()
+
+	var ss := place(m, "seesaw", {}, Vector3(30, 0, 10))
+	await frames(30)
+	var plank: RigidBody3D = ss.find_children("*", "RigidBody3D", true, false)[0]
+	var a0 := plank.global_rotation.x
+	var hi_end: Vector3 = ss.get_meta("high_end")
+	var box := RigidBody3D.new()
+	box.mass = 90.0
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(0.4, 0.4, 0.4)
+	cs.shape = bs
+	box.add_child(cs)
+	root.add_child(box)
+	box.global_position = hi_end + Vector3(0, 0.6, 0)
+	var turned := 0.0
+	for i in 120:
+		await physics_frame
+		turned = maxf(turned, rad_to_deg(absf(plank.global_rotation.x - a0)))
+	check("seesaw tips under a weight", turned > 5.0, "turned %.1f deg" % turned)
+	box.queue_free()
+	ss.queue_free()
+
+	var tw := place(m, "tower", {"height": 5.0}, Vector3(40, 0, 10))
+	await frames(2)
+	var sh: Vector3 = tw.get_meta("spawn_hint")
+	var deck := ray_down(tw, sh.x, sh.z)
+	check("tower deck is at its height", absf(deck - 5.0) < 0.03, "deck %.3f" % deck)
+	tw.queue_free()
+
+	var bad := ""
+	for type in PieceCatalog.TYPES:
+		var n := place(m, type, {}, Vector3(50, 0, 50))
+		var meshes := n.find_children("*", "MeshInstance3D", true, false).filter(func(x): return x.mesh != null)
+		var cols := n.find_children("*", "CollisionShape3D", true, false).filter(func(x): return x.shape != null)
+		var g: String = PieceCatalog.TYPES[type]["group"]
+		var needs_col: bool = (g != "scenery" and type != "gate") or type in ["tree", "rock", "log"]
+		if meshes.is_empty() or (needs_col and cols.is_empty()):
+			bad += type + " "
+		n.free()
+	check("every type in the catalog builds", bad == "" and PieceCatalog.TYPES.size() >= 31, bad + " (%d types)" % PieceCatalog.TYPES.size())

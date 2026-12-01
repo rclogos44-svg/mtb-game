@@ -26,8 +26,8 @@ static func build(piece: Dictionary, map: BuilderMap, height: Callable = Callabl
 	var node := Node3D.new()
 	node.name = "Piece%d" % int(piece.get("id", 0))
 	node.set_meta("piece_id", int(piece.get("id", 0)))
-	node.transform = placement(piece, height)
 	var type := String(piece.get("type", ""))
+	node.transform = placement(piece, height, PieceWood.upright(type))
 	var lips: Array = []
 	var landings: Array = []
 	var tris := PackedVector3Array()
@@ -119,9 +119,17 @@ static func build(piece: Dictionary, map: BuilderMap, height: Callable = Callabl
 		"berm":
 			tris = berm(P.call("radius"), P.call("turn"), P.call("bank"), P.call("width"))
 		_:
-			return node
-	_finish(node, tris, dirt_material())
+			if not PieceCatalog.TYPES.has(type):
+				return node
+			var r := PieceWood.build(node, piece)
+			lips = r["lips"]
+			landings = r["landings"]
+	if not tris.is_empty():
+		_finish(node, tris, dirt_material())
 	var xf := node.transform
+	for k in ["surface_mid", "spawn_hint", "high_end"]:
+		if node.has_meta(k):
+			node.set_meta(k, xf * Vector3(node.get_meta(k)))
 	node.set_meta("lips", lips.map(func(l): return {"pos": xf * l["pos"], "dir": (xf.basis * l["dir"]).normalized(), "kind": l["kind"]}))
 	node.set_meta("landings", landings.map(func(l): return {"knuckle": xf * l["knuckle"], "dir": (xf.basis * l["dir"]).normalized(), "end": l["end"]}))
 	return node
@@ -129,11 +137,13 @@ static func build(piece: Dictionary, map: BuilderMap, height: Callable = Callabl
 
 ## Where a piece sits: on the ground at its position, turned to its yaw,
 ## pitched to follow the ground's slope along its heading.
-static func placement(piece: Dictionary, height: Callable) -> Transform3D:
+static func placement(piece: Dictionary, height: Callable, level := false) -> Transform3D:
 	var pos: Vector3 = piece.get("pos", Vector3.ZERO)
 	var yaw := float(piece.get("yaw", 0.0))
 	var f := Vector3(sin(yaw), 0.0, cos(yaw))
 	var y: float = height.call(pos.x, pos.z)
+	if level:
+		return Transform3D(Basis(Vector3.UP, yaw), Vector3(pos.x, y, pos.z))
 	var dh: float = float(height.call(pos.x + f.x * 2.0, pos.z + f.z * 2.0)) - float(height.call(pos.x - f.x * 2.0, pos.z - f.z * 2.0))
 	var fwd := Vector3(f.x, dh / 4.0, f.z).normalized()
 	var right := Vector3.UP.cross(fwd).normalized()

@@ -40,6 +40,41 @@ const TYPES := {
 	"berm": {"group": "dirt", "label": "Berm", "params": {
 		"radius": [6.0, 3.0, 20.0, "m"], "turn": [90.0, -180.0, 180.0, "°"], "bank": [45.0, 15.0, 75.0, "°"],
 		"width": [3.4, 2.0, 6.0, "m"]}},
+	# ---------------------------------------------------------------- wood you jump off
+	"kicker": {"group": "wood_jump", "label": "Kicker", "params": {
+		"height": [1.2, 0.3, 3.0, "m"], "angle": [35.0, 10.0, 60.0, "°"], "width": [2.0, 1.0, 4.0, "m"]}},
+	"drop_deck": {"group": "wood_jump", "label": "Drop deck", "params": {
+		"height": [1.5, 0.5, 5.0, "m"], "length": [4.0, 2.0, 10.0, "m"], "width": [2.0, 1.0, 4.0, "m"]}},
+	"wood_landing": {"group": "wood_jump", "label": "Wooden landing", "params": {
+		"height": [1.5, 0.5, 4.0, "m"], "angle": [35.0, 20.0, 50.0, "°"], "width": [3.0, 1.5, 5.0, "m"]}},
+	# ---------------------------------------------------------------- wood you ride on
+	"skinny": {"group": "wood_ride", "label": "Skinny", "params": {
+		"length": [6.0, 2.0, 15.0, "m"], "width": [0.3, 0.1, 0.8, "m"], "height": [0.5, 0.1, 2.0, "m"]}},
+	"ladder_bridge": {"group": "wood_ride", "label": "Ladder bridge", "params": {
+		"length": [8.0, 2.0, 20.0, "m"], "width": [1.0, 0.5, 2.0, "m"], "height": [1.0, 0.3, 3.0, "m"]}},
+	"a_frame": {"group": "wood_ride", "label": "A-frame", "params": {
+		"length": [6.0, 3.0, 12.0, "m"], "width": [1.2, 0.5, 2.5, "m"], "height": [1.2, 0.4, 3.0, "m"]}},
+	"wallride": {"group": "wood_ride", "label": "Wallride", "params": {
+		"angle": [70.0, 45.0, 85.0, "°"], "height": [2.5, 1.0, 4.0, "m"], "length": [6.0, 2.0, 12.0, "m"]}},
+	"wood_berm": {"group": "wood_ride", "label": "Wooden berm", "params": {
+		"radius": [5.0, 3.0, 15.0, "m"], "turn": [90.0, -180.0, 180.0, "°"], "bank": [50.0, 20.0, 75.0, "°"],
+		"width": [2.5, 1.5, 5.0, "m"]}},
+	"seesaw": {"group": "wood_ride", "label": "See-saw", "params": {
+		"length": [4.0, 2.0, 6.0, "m"], "width": [0.5, 0.3, 1.0, "m"], "height": [0.6, 0.3, 1.0, "m"]}},
+	# ---------------------------------------------------------------- start / finish
+	"tower": {"group": "start", "label": "Drop-in tower", "params": {
+		"height": [5.0, 2.0, 10.0, "m"], "width": [2.5, 1.5, 4.0, "m"]}},
+	"start_hut": {"group": "start", "label": "Start hut", "params": {}},
+	"finish_arch": {"group": "start", "label": "Finish arch", "params": {}},
+	"gate": {"group": "start", "label": "Gate", "params": {"width": [3.0, 1.5, 8.0, "m"]}},
+	# ---------------------------------------------------------------- scenery
+	"tree": {"group": "scenery", "label": "Tree", "params": {"variant": [0.0, 0.0, 3.0, ""], "scale": [1.0, 0.5, 2.0, "x"]}},
+	"rock": {"group": "scenery", "label": "Rock", "params": {"variant": [0.0, 0.0, 4.0, ""], "scale": [1.0, 0.5, 2.0, "x"]}},
+	"log": {"group": "scenery", "label": "Log", "params": {"variant": [0.0, 0.0, 0.0, ""], "scale": [1.0, 0.5, 2.0, "x"]}},
+	"bush": {"group": "scenery", "label": "Bush", "params": {"variant": [0.0, 0.0, 2.0, ""], "scale": [1.0, 0.5, 2.0, "x"]}},
+	"fence": {"group": "scenery", "label": "Fence", "params": {"length": [6.0, 2.0, 20.0, "m"]}},
+	"sign": {"group": "scenery", "label": "Sign", "params": {"variant": [0.0, 0.0, 0.0, ""], "scale": [1.0, 0.5, 2.0, "x"]}},
+	"flag": {"group": "scenery", "label": "Flag", "params": {"variant": [0.0, 0.0, 0.0, ""], "scale": [1.0, 0.5, 2.0, "x"]}},
 }
 
 
