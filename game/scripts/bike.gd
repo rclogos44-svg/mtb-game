@@ -386,6 +386,7 @@ func _wheel_step(w: Wheel, axle_ext: Vector3, sus_axis: Vector3, wheel_axis: Vec
 		var dir := (down * cos(ang) + wfwd * sin(ang)).normalized()
 		var q := PhysicsRayQueryParameters3D.create(top, axle_ext + dir * (wheel_r + 0.35))
 		q.exclude = [get_rid()]
+		q.collision_mask = collision_mask          # other bikes (the builder's ghost) are on other layers
 		var hit := space.intersect_ray(q)
 		if hit.is_empty():
 			continue
