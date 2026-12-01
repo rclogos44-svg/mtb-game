@@ -159,7 +159,7 @@ func _terrain_gpu() -> void:
 			var d := mini(CH, nz - 1 - cz)
 			var key := Vector2i(w, d)
 			if not meshes.has(key):
-				meshes[key] = _grid_mesh(w, d, step)
+				meshes[key] = grid_mesh(w, d, step)
 			var mi := MeshInstance3D.new()
 			mi.mesh = meshes[key]
 			mi.position = Vector3(float(g["x0"]) + cx * step, 0.0, float(g["z0"]) + cz * step)
@@ -176,7 +176,7 @@ func _terrain_gpu() -> void:
 			root.add_child(mi)
 
 
-func _grid_mesh(w: int, d: int, step: float) -> ArrayMesh:
+static func grid_mesh(w: int, d: int, step: float) -> ArrayMesh:
 	var verts := PackedVector3Array()
 	verts.resize((w + 1) * (d + 1))
 	for j in d + 1:
