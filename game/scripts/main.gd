@@ -14,6 +14,7 @@ var cam: Node3D
 var hud: CanvasLayer
 var alpine: TrailMap
 var dj: TrailMap
+var builder: Builder
 
 
 func _ready() -> void:
@@ -50,6 +51,12 @@ static func is_touch() -> bool:
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if e.is_action_pressed("builder") and (builder == null or not builder.is_open):
+		open_builder()
+		get_viewport().set_input_as_handled()
+		return
+	if builder and builder.is_open:
+		return            # inside the builder, number keys mean spawn markers
 	if e.is_action_pressed("goto_trail"):
 		bike.reset_bike(Trail.start_xform())
 	elif e.is_action_pressed("goto_park"):
@@ -73,6 +80,26 @@ func _unhandled_input(e: InputEvent) -> void:
 		bike.reset_bike(get_alpine().start_xform())
 	elif e.is_action_pressed("goto_base"):
 		bike.reset_bike(Transform3D(Basis(), Vector3(0, 0.05, 0)))
+
+
+## The map builder (B): opens your most recent map, or a new plot.
+func get_builder() -> Builder:
+	if builder == null:
+		builder = Builder.new()
+		builder.name = "Builder"
+		builder.main = self
+		add_child(builder)
+	return builder
+
+
+func open_builder(m: BuilderMap = null) -> void:
+	var b := get_builder()
+	if m == null:
+		var maps := BuilderStorage.list()
+		m = BuilderStorage.load(maps[0]["path"]) if not maps.is_empty() else null
+	if m == null:
+		m = BuilderMap.new_plot(100.0, 150.0, 0.04)
+	b.open(m)
 
 
 ## The Alpine Ridge map is big, so it's only built the first time you go there.
@@ -135,6 +162,7 @@ func _bind_inputs() -> void:
 		"hop": [KEY_SPACE], "reset": [KEY_R], "camera": [KEY_C], "slowmo": [KEY_T],
 		"goto_trail": [KEY_2, KEY_G], "goto_base": [KEY_1],
 		"goto_park": [KEY_3, KEY_P], "goto_alpine": [KEY_4], "goto_dj": [KEY_5], "goto_dj_mid": [KEY_6], "goto_dj_flow": [KEY_7],
+		"builder": [KEY_B],
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
