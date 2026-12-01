@@ -50,7 +50,9 @@ func _run() -> void:
 func run_tests() -> void:
 	await key(KEY_B)
 	var b: Builder = main.get_builder()
-	check("B opens the builder", b.is_open and b.mode == "build" and main.bike.freeze and not main.bike.visible)
+	check("B opens the builder", b.is_open and b.mode == "build" and main.bike.freeze and not main.bike.visible and b.ui.maps_panel.visible)
+	await key(KEY_ESCAPE)
+	check("esc first closes the map list", b.is_open and not b.ui.maps_panel.visible)
 
 	await key(KEY_TAB)
 	var ride := b.mode == "ride" and not main.bike.freeze
