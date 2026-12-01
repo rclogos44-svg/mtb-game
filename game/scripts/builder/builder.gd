@@ -596,6 +596,7 @@ func _edited() -> void:
 
 
 func begin_stroke(at: Vector3) -> void:
+	terrain.defer_carve = true
 	_stroke = {"heights": map.heights.duplicate(), "paint": map.paint.duplicate(), "rect": Rect2i(),
 		"from": at, "height": terrain.ground_at(at.x, at.z), "last": at}
 
@@ -630,6 +631,7 @@ func end_stroke() -> void:
 			var p := A.lerp(B, float(i) / n)
 			var r := terrain.stroke("slope", p, brush["size"], 1.0, {"from": A, "to": B})
 			_stroke["rect"] = r if _stroke["rect"].size == Vector2i.ZERO else _stroke["rect"].merge(r)
+	terrain.defer_carve = false
 	var rect: Rect2i = terrain.clip(_stroke["rect"])
 	if rect.size.x > 0 and rect.size.y > 0:
 		var after := terrain.snapshot(rect)

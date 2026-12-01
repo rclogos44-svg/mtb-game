@@ -132,6 +132,9 @@ func run_ui_tests() -> void:
 		var n: Node3D = b.nodes[id]
 		lip = (n.transform.affine_inverse() * Vector3(n.get_meta("lips")[0]["pos"])).y
 	check("inspector slider changes the piece", ok and absf(lip - 2.0) < 1e-3 and float(b.piece(id)["params"]["height"]) == 2.0, "lip %.3f" % lip)
+	b.undo.undo()
+	await frames(1)
+	check("undo shows the old value in the inspector", ok and absf(ui.inspector_sliders["height"].value - 1.5) < 1e-6, "slider %.2f" % ui.inspector_sliders["height"].value)
 
 	ui.show_maps()
 	ui.new_size_x.value = 160

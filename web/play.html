@@ -42,14 +42,16 @@
   .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
   .bar i { display: block; height: 100%; width: 0%; background: var(--dirt); transition: width 0.2s; }
   #status { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; min-height: 1.2em; }
-  #play {
+  #play, #build {
     justify-self: start; font-family: var(--display); font-weight: 700; font-size: 24px;
     letter-spacing: 0.06em; text-transform: uppercase; color: var(--bg); background: var(--dirt);
     border: 0; border-radius: 4px; padding: 12px 30px; cursor: pointer;
   }
-  #play:hover { filter: brightness(1.1); }
-  #play:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
-  #play:disabled { opacity: 0.4; cursor: default; }
+  #play:hover, #build:hover { filter: brightness(1.1); }
+  #play:focus-visible, #build:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
+  #play:disabled, #build:disabled { opacity: 0.4; cursor: default; }
+  .buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+  #build { background: transparent; color: var(--fg); border: 2px solid currentColor; }
   .keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14px; margin: 0; }
   .keys dt { font-family: var(--display); font-weight: 600; letter-spacing: 0.04em; color: var(--fg); }
   .keys dd { margin: 0; color: var(--muted); }
@@ -90,7 +92,10 @@
     <p class="sub">29&Prime; trail bike, 161&nbsp;mm coil rear / 160&nbsp;mm air fork, simulated through the real linkage. Ride the baseplate, pump the rollers, hit the trail (<span class="keys-only">press 2</span><span class="touch-only">tap Trail</span>), drop into the big slope line (<span class="keys-only">press 3</span><span class="touch-only">tap Big line</span>), take on <b>Alpine Ridge</b>, a full downhill mountain with five ways down (<span class="keys-only">press 4</span><span class="touch-only">tap Alpine</span>), or session the <b>dirt jump park</b> (<span class="keys-only">press 5, 6 or 7</span><span class="touch-only">tap DJ Park</span>).</p>
     <div class="bar" aria-hidden="true"><i id="fill"></i></div>
     <div id="status">Loading the engine&hellip;</div>
-    <button id="play" type="button" disabled>Ride</button>
+    <div class="buttons">
+      <button id="play" type="button" disabled>Ride</button>
+      <button id="build" class="keys-only" type="button" disabled>Build a map</button>
+    </div>
     <dl class="keys touch-only">
       <dt>&#9664; &#9654;</dt><dd>Steer; in the air, spin</dd>
       <dt>&#9660; &#9650;</dt><dd>&#9660; leans back: a wheelie (balance it, Brake saves a loop-out), in the air a backflip. &#9650; in the air: frontflip</dd>
@@ -115,6 +120,7 @@
       <dt>3</dt><dd>Big slope line: huge dirt jumps plus wooden kickers and a drop. Hold W and pop each lip (hold Space up the takeoff, let go at the top)</dd>
       <dt>2 &middot; 1</dt><dd>Go to the trail (rock garden + jump) &middot; back to the baseplate</dd>
       <dt>T &middot; R</dt><dd>Slow motion &middot; reset. Crash and you bail: you're back at the start in 3 seconds</dd>
+      <dt>B</dt><dd>Map builder: sculpt the ground, draw trails, place dirt jumps and wooden features, and watch a ghost rider (the real bike) ride it with its tyre paths drawn. Tab switches between building and riding; in Ride, 1-9 take you to your spawn markers and R back to the last one. Maps save in your browser</dd>
     </dl>
     <p class="note keys-only">Keyboard or gamepad. Click the game if the keys stop responding.</p>
     <p class="note touch-only">Turn your phone sideways. Use two thumbs: you can steer and pedal at the same time.</p>
@@ -156,6 +162,7 @@
   const fill = document.getElementById("fill");
   const statusEl = document.getElementById("status");
   const play = document.getElementById("play");
+  const build = document.getElementById("build");
   const overlay = document.getElementById("overlay");
   const canvas = document.getElementById("canvas");
 
@@ -177,6 +184,7 @@
       fill.style.width = "60%";
       statusEl.textContent = "Engine ready. Press Ride to start.";
       play.disabled = false;
+      build.disabled = false;
     }).catch(function (e) { fail("Couldn't start the engine: " + e.message); });
     statusEl.textContent = "Downloading the engine (about 22 MB)\u2026";
     let tick = 0;
@@ -186,8 +194,9 @@
       fill.style.width = tick + "%";
     }, 300);
 
-    play.addEventListener("click", function () {
+    function start(args) {
       play.disabled = true;
+      build.disabled = true;
       // phones: go fullscreen and landscape where the browser allows it (it's fine if not)
       if (window.matchMedia("(pointer: coarse)").matches) {
         try {
@@ -203,6 +212,7 @@
       }
       statusEl.textContent = "Loading the bike\u2026";
       engine.startGame({
+        args: args,
         onProgress: function (cur, total) {
           if (total > 0) fill.style.width = (60 + 40 * cur / total).toFixed(0) + "%";
         }
@@ -212,7 +222,9 @@
         document.body.classList.add("playing");
         canvas.focus();
       }).catch(function (e) { fail("Couldn't start the game: " + e.message); });
-    });
+    }
+    play.addEventListener("click", function () { start([]); });
+    build.addEventListener("click", function () { start(["--builder"]); });
     canvas.addEventListener("pointerdown", function () { canvas.focus(); });
     // stop the page itself from scrolling or zooming under the player's thumbs
     document.addEventListener("touchmove", function (e) { if (e.target === canvas) e.preventDefault(); }, { passive: false });

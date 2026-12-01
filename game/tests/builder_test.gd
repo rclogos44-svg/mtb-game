@@ -187,6 +187,23 @@ func test_undo_paths() -> void:
 	var gone := absf(t.ground_at(50, 60) - m.height_at(50, 60)) < 1e-6
 	u.undo()
 	check("undo restores a carved path exactly", gone and t.ground == with_path)
+
+	u.undo()     # the path is gone again; put it back for a drag across it
+	m.paths.append(path)
+	t.rebuild(Rect2i(0, 0, m.nx, m.nz))
+	t.defer_carve = true
+	var dr := Rect2i()
+	for i in 10:
+		dr = dr.merge(t.stroke("raise", Vector3(50 + i * 0.5, 0, 85), 10.0, 1.0)) if dr.size != Vector2i.ZERO else t.stroke("raise", Vector3(50, 0, 85), 10.0, 1.0)
+	var during := t.ground_at(50, 85)
+	t.defer_carve = false
+	t.rebuild(dr)
+	var fresh := BuilderTerrain.new()
+	root.add_child(fresh)
+	fresh.bind(m)
+	check("a brush drag across a trail re-carves it on release", t.ground == fresh.ground,
+		"during %.3f after %.3f" % [during, t.ground_at(50, 85)])
+	fresh.queue_free()
 	t.queue_free()
 
 

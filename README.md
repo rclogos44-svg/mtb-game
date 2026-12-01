@@ -240,6 +240,59 @@ than about 33° and the rider springs up rather than back along the tilted bike.
 * `design/dj_park_blueprint.html`: the blueprint, drawn from that plan.
 * `MAP=dj FULL=1 godot --headless --path game --fixed-fps 120 -s tests/alpine_ride.gd -- [pro|mid|flow|transfer]`
 
+## Map builder
+
+Press **B** (or **Build a map** on the start page) to build your own map on a
+computer. The map list opens: make a new plot (50-200 m wide, 50-300 m
+long, downhill slope 0-15%), open a saved one, or import a file.
+
+* **Tab** switches between **Build** and **Ride**. In Ride, **1-9** take you
+  to your spawn markers and **R** back to the last one. **Esc** leaves
+  (it saves first).
+* **Build**: fly with WASD, Q/E down/up, Shift faster, right-drag to look,
+  wheel to move in and out.
+  * **Sculpt**: raise, lower, smooth, flatten, slope (drag from A to B for
+    an even incline) and paint (grass, dirt, rock, snow), size 1-30 m.
+  * **Path**: click points to lay a trail; it's carved into the hill at an
+    even grade, packed to dirt, and its corners bank by themselves.
+  * **Props**: 31 pieces. Dirt: takeoff, landing, double, table, step-up,
+    step-down, hip, spine, whale tail, rhythm rollers, berm. Wood to jump
+    off: kicker, drop deck, wooden landing. Wood to ride on: skinny, ladder
+    bridge, A-frame, wallride, wooden berm, see-saw (it tips). Start and
+    finish: drop-in tower, start hut, finish arch, gate. Scenery: trees,
+    rocks, logs, bushes, fences, signs, flags. Props dropped near a trail
+    snap onto it. Select one to change its sizes in the inspector.
+  * **Markers**: spawn points 1-9 with a direction arrow.
+  * Select, drag to move, R rotates (Shift: 15°), Ctrl+D copies, Del
+    deletes, F focuses, Ctrl+Z / Ctrl+Y undo and redo (200 steps).
+* **The ghost rider**: a second copy of the real bike rides your map from
+  the active marker, pedalling flat out along the trail and popping every
+  lip, and draws where its **tyres** went: white rear, blue front, bright in
+  the air. Each landing gets a disc (green clean, amber short or flat, red
+  crash) and each lip its speed. It reruns a moment after every change, at
+  6x speed: the physics step stays exactly 1/120 s (720 ticks a second at
+  time scale 6), so it rides precisely as you would with the same inputs;
+  on a slow computer the replay slows down rather than cutting corners.
+  With a jump selected, **Test this jump at lip speed** launches it just
+  before that lip at the speed you pick.
+* Maps save in your browser (`user://maps/`) every 30 s and whenever you
+  ride; **Export** downloads a `.mtbmap.json` file and **Import** loads one.
+
+Code: `game/scripts/builder/` (`builder.gd` modes and tools, `builder_ui.gd`
+panels, `builder_terrain.gd` heights and brushes, `builder_paths.gd`
+trails, `piece_*.gd` the props, `builder_ghost.gd` the ghost,
+`builder_storage.gd` saving). Tests:
+
+```bash
+godot --headless --path game --fixed-fps 120 -s tests/builder_test.gd
+godot --headless --path game --fixed-fps 120 -s tests/builder_ghost_test.gd
+godot --headless --path game --fixed-fps 120 -s tests/builder_mode_test.gd
+```
+
+`builder_ghost_test.gd` checks the ghost is honest: a normal bike ridden the
+same way from the same marker touches down at the same points (within 0.3 m;
+it measures 0.000 m).
+
 ## Bails and speed
 
 * Crash (frame hits the ground or a jump face, land more than ~60 deg off,

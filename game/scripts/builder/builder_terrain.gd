@@ -22,6 +22,10 @@ var _chunks: Node3D
 var _body: StaticBody3D
 var _path_rect := Rect2i()           ## grid area the trails covered last rebuild
 var _dirty := Rect2i()               ## changed since the last refresh
+## While a brush is being dragged, trails aren't re-carved on every dab (that
+## costs ~25 ms on a big plot): ground off the trails follows the brush and
+## the trails are carved again when the stroke ends (rebuild()).
+var defer_carve := false
 
 
 func bind(m: BuilderMap) -> void:
@@ -178,7 +182,13 @@ func rebuild(rect: Rect2i) -> void:
 
 
 func _rebuild_ground(r: Rect2i) -> void:
-	if map.paths.is_empty() and _path_rect.size == Vector2i.ZERO:
+	if defer_carve and not map.paths.is_empty():
+		for iz in range(r.position.y, r.end.y):
+			var row := iz * map.nx
+			for ix in range(r.position.x, r.end.x):
+				if dirt[row + ix] == 0:
+					ground[row + ix] = map.heights[row + ix]
+	elif map.paths.is_empty() and _path_rect.size == Vector2i.ZERO:
 		for iz in range(r.position.y, r.end.y):
 			var row := iz * map.nx
 			for ix in range(r.position.x, r.end.x):

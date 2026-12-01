@@ -92,12 +92,12 @@ func _build_top() -> void:
 		_tool_buttons[t[0]] = b
 		_top.add_child(b)
 	_top.add_child(VSeparator.new())
-	_top.add_child(_button("Ride ▶  (Tab)", func(): builder.set_mode("ride")))
+	_top.add_child(_button("Ride  (Tab)", func(): builder.set_mode("ride")))
 	_top.add_child(VSeparator.new())
 	_top.add_child(_button("Undo", func(): builder.undo.undo()))
 	_top.add_child(_button("Redo", func(): builder.undo.redo()))
 	_top.add_child(_button("Save", func(): _save_now()))
-	_top.add_child(_button("Maps…", show_maps))
+	_top.add_child(_button("Maps...", show_maps))
 	_top.add_child(_button("Exit", func(): builder.close()))
 	var w := _wrap(_top)
 	w.position = Vector2(12, 10)
@@ -186,7 +186,7 @@ func _build_left() -> void:
 
 	# props
 	var pr := VBoxContainer.new()
-	pr.add_child(_label("Props — pick one, click the ground", 14))
+	pr.add_child(_label("Props: pick one, click the ground", 14))
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(250, 430)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -249,6 +249,7 @@ func _slider_row(title: String, lo: float, hi: float, step: float, value: float,
 		s.set_value_no_signal(v)
 		cb.call(v))
 	box.set_meta("slider", s)
+	s.set_meta("spin", num)
 	return box
 
 
@@ -378,6 +379,15 @@ func _param_drag_end(id: int, k: String, v: float) -> void:
 func _on_changed() -> void:
 	if builder.selected != _insp_id or (builder.selected >= 0 and not builder.nodes.has(builder.selected)):
 		_refresh_inspector()
+	elif _drag_from.is_empty() and builder.selected >= 0:
+		# undo/redo changed the selected piece: show its values
+		var p := builder.piece(builder.selected)
+		for k in inspector_sliders:
+			var sl: HSlider = inspector_sliders[k]
+			var v := PieceCatalog.param(p, k)
+			if absf(sl.value - v) > 1e-6:
+				sl.set_value_no_signal(v)
+				(sl.get_meta("spin") as SpinBox).set_value_no_signal(v)
 	_marker_pick.clear()
 	for mk in builder.map.markers:
 		_marker_pick.add_item("%d" % mk["n"], int(mk["n"]))
@@ -411,7 +421,7 @@ func _update_status() -> void:
 func _build_ride_bar() -> void:
 	var h := HBoxContainer.new()
 	h.add_child(_label("Riding your map  ·  1-9 spawn markers  ·  R last marker  ·  ", 14))
-	h.add_child(_button("◀ Build (Tab)", func(): builder.set_mode("build")))
+	h.add_child(_button("Build  (Tab)", func(): builder.set_mode("build")))
 	_ride_bar = _wrap(h, 0.45)
 	_ride_bar.anchor_left = 0.5
 	_ride_bar.anchor_right = 0.5
@@ -447,8 +457,8 @@ func _process(delta: float) -> void:
 		var counts := {"clean": 0, "short": 0, "crash": 0}
 		for t in g.touchdowns:
 			counts[t["kind"]] += 1
-		var st := {"no marker": "Place a spawn marker for the ghost to start from.", "riding": "Riding…", "finished": "Finished.",
-			"crashed": "Crashed.", "stopped": "Stopped.", "idle": "Waiting…"}
+		var st := {"no marker": "Place a spawn marker for the ghost to start from.", "riding": "Riding...", "finished": "Finished.",
+			"crashed": "Crashed.", "stopped": "Stopped.", "idle": "Waiting..."}
 		var txt: String = st.get(g.status, g.status)
 		if not builder.lip_test.is_empty():
 			txt = "Testing the selected jump at %d km/h. " % roundi(builder.lip_test["kmh"]) + txt
@@ -474,7 +484,7 @@ func _build_maps() -> void:
 	row.add_child(_button("Export current", func():
 		var where := BuilderStorage.export_file(builder.map)
 		toast("Exported: " + where)))
-	row.add_child(_button("Import…", func():
+	row.add_child(_button("Import...", func():
 		BuilderStorage.import_file(func(m: BuilderMap):
 			if m:
 				builder.open(m)
@@ -549,7 +559,7 @@ func _fill_maps() -> void:
 	_map_list.clear()
 	for e in BuilderStorage.list():
 		var dt := Time.get_datetime_string_from_unix_time(int(e["modified"]), true)
-		var i := _map_list.add_item("%s    %d × %d m    %s" % [e["name"], int(e["size"].x), int(e["size"].y), dt])
+		var i := _map_list.add_item("%s    %d x %d m    %s" % [e["name"], int(e["size"].x), int(e["size"].y), dt])
 		_map_list.set_item_metadata(i, e["path"])
 
 

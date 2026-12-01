@@ -35,6 +35,11 @@ func _ready() -> void:
 	hud.set("bike_path", bike.get_path())
 	hud.set("compact", touch)
 	add_child(hud)
+	# the web page's "Build a map" button starts the game with --builder
+	if OS.get_cmdline_args().has("--builder") or OS.get_cmdline_user_args().has("--builder"):
+		(func():
+			open_builder()
+			builder.ui.show_maps()).call_deferred()
 	if touch:
 		var tc := CanvasLayer.new()
 		tc.set_script(load("res://scripts/touch_controls.gd"))
