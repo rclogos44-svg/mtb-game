@@ -423,6 +423,7 @@ func _build_ride_bar() -> void:
 func _on_mode() -> void:
 	var build := builder.is_open and builder.mode == "build"
 	visible = builder.is_open
+	var list_open := maps_panel != null and maps_panel.visible and build
 	for c in get_children():
 		if c is Control:
 			(c as Control).visible = build
@@ -431,7 +432,7 @@ func _on_mode() -> void:
 	if build:
 		_set_tool(builder.tool)
 	if maps_panel:
-		maps_panel.visible = maps_panel.visible and build
+		maps_panel.visible = list_open
 	if builder.main and builder.main.hud:
 		builder.main.hud.visible = not build
 
