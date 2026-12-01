@@ -10,7 +10,7 @@ const CH := 48                    ## grid cells per drawn chunk
 
 var map: BuilderMap
 var ground := PackedFloat32Array()   ## metres, same layout as map.heights
-var carve: Callable                  ## optional: func(ground, rect) applied after copying heights (trails)
+var dirt := PackedByteArray()        ## 1 where a trail packs the ground
 
 var _hs := PackedFloat32Array()      ## ground / STEP, for the shader and the shape
 var _himg: Image
@@ -20,6 +20,8 @@ var _mtex: ImageTexture
 var _shape: HeightMapShape3D
 var _chunks: Node3D
 var _body: StaticBody3D
+var _path_rect := Rect2i()           ## grid area the trails covered last rebuild
+var _dirty := Rect2i()               ## changed since the last refresh
 
 
 func bind(m: BuilderMap) -> void:
@@ -28,6 +30,9 @@ func bind(m: BuilderMap) -> void:
 		c.queue_free()
 	ground = m.heights.duplicate()
 	_hs.resize(ground.size())
+	dirt.resize(ground.size())
+	dirt.fill(0)
+	_path_rect = Rect2i()
 	var all := Rect2i(0, 0, m.nx, m.nz)
 	_rebuild_ground(all)
 	_himg = Image.create_from_data(m.nx, m.nz, false, Image.FORMAT_RF, _hs.to_byte_array())
@@ -85,6 +90,12 @@ func _build_chunks() -> void:
 ## Height of what is drawn and ridden at plot coordinates.
 func ground_at(x: float, z: float) -> float:
 	return map.sample(ground, x, z)
+
+
+func dirt_at(x: float, z: float) -> bool:
+	var ix := clampi(int(round(x / BuilderMap.STEP)), 0, map.nx - 1)
+	var iz := clampi(int(round(z / BuilderMap.STEP)), 0, map.nz - 1)
+	return dirt[iz * map.nx + ix] == 1 or map.paint[iz * map.nx + ix] == 1
 
 
 func clip(r: Rect2i) -> Rect2i:
@@ -150,7 +161,8 @@ func stroke(tool: String, at: Vector3, size: float, strength: float, extra := {}
 
 ## Push a changed rect to the drawn ground and, if `collision`, to the shape.
 func refresh(rect: Rect2i, collision := true) -> void:
-	rect = clip(rect)
+	rect = clip(_grow(rect, _dirty))
+	_dirty = Rect2i()
 	if rect.size.x > 0 and rect.size.y > 0:
 		_himg.set_data(map.nx, map.nz, false, Image.FORMAT_RF, _hs.to_byte_array())
 		_htex.update(_himg)
@@ -166,23 +178,43 @@ func rebuild(rect: Rect2i) -> void:
 
 
 func _rebuild_ground(r: Rect2i) -> void:
-	for iz in range(r.position.y, r.end.y):
-		var row := iz * map.nx
-		for ix in range(r.position.x, r.end.x):
-			ground[row + ix] = map.heights[row + ix]
-	if carve.is_valid():
-		carve.call(ground, r)
+	if map.paths.is_empty() and _path_rect.size == Vector2i.ZERO:
+		for iz in range(r.position.y, r.end.y):
+			var row := iz * map.nx
+			for ix in range(r.position.x, r.end.x):
+				ground[row + ix] = map.heights[row + ix]
+	else:
+		# trails depend on the ground around them: start again from the
+		# sculpted heights and carve every trail, in order
+		ground = map.heights.duplicate()
+		dirt.fill(0)
+		var covered := Rect2i()
+		for p in map.paths:
+			covered = _grow(covered, BuilderPaths.carve(map, p, ground, dirt))
+		r = _grow(_grow(r, covered), _path_rect)
+		_path_rect = covered
 	var inv := 1.0 / BuilderMap.STEP
 	for iz in range(r.position.y, r.end.y):
 		var row := iz * map.nx
 		for ix in range(r.position.x, r.end.x):
 			_hs[row + ix] = ground[row + ix] * inv
+	_dirty = _grow(_dirty, r)
+
+
+static func _grow(a: Rect2i, b: Rect2i) -> Rect2i:
+	if a.size.x <= 0 or a.size.y <= 0:
+		return b
+	if b.size.x <= 0 or b.size.y <= 0:
+		return a
+	return a.merge(b)
 
 
 func _paint_rows(r: Rect2i) -> void:
 	for iz in range(r.position.y, r.end.y):
 		for ix in range(r.position.x, r.end.x):
 			var k := map.paint[iz * map.nx + ix]
+			if k == 0 and dirt[iz * map.nx + ix] == 1:
+				k = 1
 			_mimg.set_pixel(ix, iz, Color(1.0 if k == 1 else 0.0, 1.0 if k == 2 else 0.0, 1.0 if k == 3 else 0.0, 0.0))
 
 

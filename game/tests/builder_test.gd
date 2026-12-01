@@ -18,6 +18,7 @@ func _initialize() -> void:
 func _run() -> void:
 	test_map()
 	await test_terrain()
+	test_undo_paths()
 	print("RESULT: %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
 	quit(1 if fails else 0)
 
@@ -121,4 +122,66 @@ func test_terrain() -> void:
 		for j in 40:
 			diff = maxf(diff, absf(m.heights[m.index(i, j)] - before[m.index(i, j)]))
 	check("snapshot/restore puts heights back exactly", diff == 0.0 and snap.has("rect") and full.has("rect"), "diff %.6f" % diff)
+	t.queue_free()
+
+
+# ------------------------------------------------------------------ Task 3: undo and paths
+func test_undo_paths() -> void:
+	var m := BuilderMap.new_plot(100.0, 150.0, 0.04)
+	var t := BuilderTerrain.new()
+	root.add_child(t)
+	t.bind(m)
+	var u := BuilderUndo.new()
+	var area := Rect2i(80, 120, 40, 40)
+	var before := t.snapshot(area)
+	var h0 := m.height_at(50, 70)
+	u.push(func(): t.refresh(t.stroke("raise", Vector3(50, 0, 70), 8.0, 1.0)), func(): t.restore(before), "raise")
+	var h1 := m.height_at(50, 70)
+	u.undo()
+	var h2 := m.height_at(50, 70)
+	u.redo()
+	check("undo and redo a raise stroke", h1 > h0 + 0.2 and absf(h2 - h0) < 1e-6 and absf(m.height_at(50, 70) - h1) < 1e-6,
+		"%.3f %.3f %.3f" % [h0, h1, h2])
+
+	var n := [0]
+	var u2 := BuilderUndo.new()
+	for i in 250:
+		u2.push(func(): n[0] += 1, func(): n[0] -= 1, "step")
+	var undone := 0
+	while u2.undo():
+		undone += 1
+	check("undo limit is 200", undone == 200 and n[0] == 50, "undone %d n %d" % [undone, n[0]])
+
+	# a 2 m bump across the line of a straight path
+	for i in 8:
+		t.stroke("raise", Vector3(50, 0, 60), 8.0, 1.0)
+	var path := {"pts": [Vector2(50, 20), Vector2(50, 50), Vector2(50, 75), Vector2(50, 110)], "width": 3.0, "bank": true, "max_bank": 30.0}
+	var bump := m.height_at(50, 60) - m.base_height(60)
+	m.paths.append(path)
+	t.rebuild(Rect2i(0, 0, m.nx, m.nz))
+	t.refresh(Rect2i(0, 0, m.nx, m.nz))
+	var worst := 0.0
+	var z := 30.0
+	while z < 100.0:
+		worst = maxf(worst, absf(t.ground_at(50, z + 1.0) - t.ground_at(50, z)))
+		z += 1.0
+	check("path carves an even grade", bump > 1.9 and worst <= 0.12, "bump %.2f worst %.3f per m" % [bump, worst])
+	check("path paints dirt", t.dirt_at(50.0, 40.0) and t.dirt_at(51.2, 80.0) and not t.dirt_at(60.0, 40.0))
+
+	var curve := {"pts": [Vector2(10, 10), Vector2(30, 20), Vector2(40, 40)], "width": 3.0, "bank": true, "max_bank": 30.0}
+	var near := BuilderPaths.nearest(curve, Vector3(31, 0, 21.5))
+	var pts := BuilderPaths.sample(curve)
+	var s_i := int(round(float(near["s"]) / 0.5))
+	var tan := (pts[mini(s_i + 1, pts.size() - 1)] - pts[maxi(s_i - 1, 0)])
+	tan.y = 0.0
+	var dir: Vector3 = near["dir"]
+	check("pieces snap to a path", dir.dot(tan.normalized()) > 0.99 and Vector2(near["pos"].x - 31, near["pos"].z - 21.5).length() < 2.0,
+		"dot %.3f pos %s" % [dir.dot(tan.normalized()), near["pos"]])
+
+	var with_path := t.ground.duplicate()
+	u.push(func(): m.paths.erase(path); t.rebuild(Rect2i(0, 0, m.nx, m.nz)),
+		func(): m.paths.append(path); t.rebuild(Rect2i(0, 0, m.nx, m.nz)), "delete path")
+	var gone := absf(t.ground_at(50, 60) - m.height_at(50, 60)) < 1e-6
+	u.undo()
+	check("undo restores a carved path exactly", gone and t.ground == with_path)
 	t.queue_free()
