@@ -3,3 +3,4 @@ __pycache__/
 game/.godot/
 mtb-game.zip
 build/
+.superpowers/
