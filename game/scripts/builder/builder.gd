@@ -148,6 +148,10 @@ func save() -> String:
 
 func set_mode(m: String) -> void:
 	mode = m
+	# markers, trail points and the ghost's lines are building aids: not in your face while riding
+	for n in [_markers_root, _paths_root, ghost]:
+		if n:
+			n.visible = m == "build"
 	var bike: Bike = main.bike if main else null
 	if m == "build":
 		if bike:

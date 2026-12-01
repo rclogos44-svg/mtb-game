@@ -55,7 +55,7 @@ func run_tests() -> void:
 	check("esc first closes the map list", b.is_open and not b.ui.maps_panel.visible)
 
 	await key(KEY_TAB)
-	var ride := b.mode == "ride" and not main.bike.freeze
+	var ride: bool = b.mode == "ride" and not main.bike.freeze and not b.ghost.visible and not b.get_node("Markers").visible
 	await key(KEY_TAB)
 	check("tab switches to ride and back", ride and b.mode == "build")
 
