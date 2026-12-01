@@ -41,7 +41,12 @@ func _run(main):
 		f += 1
 	print("ghost ", b.ghost.status, " ", b.ghost.touchdowns.map(func(t): return t["kind"]))
 	b.fly.look_from(b.to_global(Vector3(85, 22, 0)), b.to_global(Vector3(45, -2, 45)))
+	b.ui._set_tool("piece")
+	b.select(b.map.pieces[0]["id"])
 	await snap("builder_overview")
+	b.ui.show_maps()
+	await snap("builder_maps")
+	b.ui.maps_panel.visible = false
 	b.fly.look_from(b.to_global(Vector3(60, 6, 18)), b.to_global(Vector3(50, -1.5, 32)))
 	await snap("builder_double")
 	b.fly.look_from(b.to_global(Vector3(38, 6, 30)), b.to_global(Vector3(28, -2, 48)))

@@ -53,6 +53,7 @@ static func is_touch() -> bool:
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("builder") and (builder == null or not builder.is_open):
 		open_builder()
+		builder.ui.show_maps()
 		get_viewport().set_input_as_handled()
 		return
 	if builder and builder.is_open:

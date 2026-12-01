@@ -35,6 +35,9 @@ var selected_path := -1           ## index into map.paths
 var active_marker := 1            ## where the ghost starts
 var last_marker := 1
 var lip_test := {}                ## {"id": piece id, "kmh": float} -> ghost launches before that lip
+var ui: BuilderUI
+var autosave_every := 30.0
+var _autosave_t := 0.0
 
 var _pieces_root: Node3D
 var _markers_root: Node3D
@@ -99,6 +102,13 @@ func open(m: BuilderMap) -> void:
 		last_marker = active_marker
 	if main and main.hud:
 		main.hud.set("map", null)
+	if ui == null:
+		ui = BuilderUI.new()
+		ui.name = "BuilderUI"
+		ui.builder = self
+		(main if main else self).add_child(ui)
+	lip_test = {}
+	_autosave_t = 0.0
 	set_mode("build")
 	changed.emit()
 
@@ -116,7 +126,18 @@ func close() -> void:
 	nodes.clear()
 	if main:
 		main.bike.reset_bike(Transform3D(Basis(), Vector3(0, 0.05, 0)))
+		if main.hud:
+			main.hud.visible = true
 	mode_changed.emit()
+
+
+func _process(delta: float) -> void:
+	if not is_open:
+		return
+	_autosave_t += delta / maxf(Engine.time_scale, 1e-3)
+	if _autosave_t >= autosave_every:
+		_autosave_t = 0.0
+		save()
 
 
 func save() -> String:
@@ -650,6 +671,21 @@ func all_landings() -> Array:
 
 ## What the ghost rides: from the active marker along the path it starts on.
 func ghost_args() -> Dictionary:
+	if not lip_test.is_empty() and nodes.has(int(lip_test["id"])):
+		var lips: Array = nodes[int(lip_test["id"])].get_meta("lips", [])
+		if not lips.is_empty():
+			var lip: Dictionary = lips[0]
+			var d: Vector3 = lip["dir"]
+			var fl := Vector3(d.x, 0, d.z).normalized()
+			var at: Vector3 = Vector3(lip["pos"]) - fl * 8.0
+			var hit := _surface(at)
+			var y: float = hit if not is_nan(hit) else terrain.ground_at(at.x, at.z)
+			var yaw := atan2(fl.x, fl.z)
+			# start fast enough to reach the lip at the chosen speed (the climb costs speed)
+			var v := float(lip_test["kmh"]) / 3.6
+			var v0 := sqrt(v * v + 2.0 * 9.8 * maxf(Vector3(lip["pos"]).y - y, 0.0))
+			return {"from": Transform3D(Basis(Vector3.UP, yaw + PI), Vector3(at.x, y + 0.05, at.z)), "path": {},
+				"lips": lips, "landings": all_landings(), "v0": v0, "pedal": 0.0}
 	var from: Variant = marker_xform(active_marker)
 	var path := {}
 	if from != null:
@@ -677,7 +713,9 @@ func _unhandled_input(e: InputEvent) -> void:
 			_handled()
 			return
 		if k == KEY_ESCAPE:
-			if not _drag.is_empty() or not _stroke.is_empty():
+			if ui and ui.maps_panel.visible:
+				ui.maps_panel.visible = false
+			elif not _drag.is_empty() or not _stroke.is_empty():
 				_end_drag()
 			else:
 				close()
@@ -763,6 +801,14 @@ func set_tool(t: String) -> void:
 		selected_path = -1 if t != "select" else selected_path
 	_draw_paths()
 	selection_changed.emit()
+
+
+## Height of the first surface (ground or a prop) under a plot point, NAN if none.
+func _surface(at: Vector3) -> float:
+	var a := to_global(Vector3(at.x, at.y + 60.0, at.z))
+	var q := PhysicsRayQueryParameters3D.create(a, a - Vector3(0, 200, 0), 1)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return to_local(hit["position"]).y if not hit.is_empty() else NAN
 
 
 ## Mouse ray: first hit {"pos" (plot space), "collider"} or {}.

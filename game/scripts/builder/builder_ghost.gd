@@ -62,10 +62,11 @@ func _ready() -> void:
 
 
 ## Ride from `from` (plot space; null = no marker placed). `path` may be {}.
-func start(from: Variant, path: Dictionary, lips: Array, landings: Array) -> void:
+## `v0`: starting speed (m/s) along the heading; `pedal`: 0 to coast.
+func start(from: Variant, path: Dictionary, lips: Array, landings: Array, v0 := 0.0, pedal := 1.0) -> void:
 	stop()
 	_clear()
-	_args = {"from": from, "path": path, "lips": lips, "landings": landings}
+	_args = {"from": from, "path": path, "lips": lips, "landings": landings, "v0": v0, "pedal": pedal}
 	if from == null:
 		status = "no marker"
 		return
@@ -80,7 +81,10 @@ func start(from: Variant, path: Dictionary, lips: Array, landings: Array) -> voi
 	bike.name = "GhostBike"
 	bike.collision_layer = 8
 	bike.collision_mask = 1
-	bike.autopilot = make_autopilot(_path_g, _lips_g, xf)
+	bike.autopilot = make_autopilot(_path_g, _lips_g, xf, pedal)
+	if v0 > 0.0:
+		var hd := -xf.basis.z
+		bike.linear_velocity = Vector3(hd.x, 0, hd.z).normalized() * v0
 	add_child(bike)
 	bike.global_transform = xf
 	var vis := bike.get_node_or_null("Visual")
@@ -147,7 +151,7 @@ func _clear() -> void:
 # ------------------------------------------------------------------ autopilot
 ## The ghost's rider, as a Bike autopilot. Global-space path and lips.
 ## Also used by tests to ride a normal bike the same way.
-static func make_autopilot(path_g: PackedVector3Array, lips_g: Array, from_g: Transform3D) -> Callable:
+static func make_autopilot(path_g: PackedVector3Array, lips_g: Array, from_g: Transform3D, pedal := 1.0) -> Callable:
 	var state := {"i": 0}
 	var head := -from_g.basis.z
 	head.y = 0.0
@@ -183,7 +187,7 @@ static func make_autopilot(path_g: PackedVector3Array, lips_g: Array, from_g: Tr
 		var err := 0.0
 		if fwd.length() > 0.1 and to.length() > 0.1:
 			err = fwd.normalized().signed_angle_to(to.normalized(), Vector3.UP)
-		var c := {"pedal": 1.0, "steer": clampf(err * 2.5, -1.0, 1.0)}
+		var c := {"pedal": pedal, "steer": clampf(err * 2.5, -1.0, 1.0)}
 		var d := next_lip_distance(p, hv, lips_g)
 		c["hop"] = d > HOP_RELEASE and d < HOP_FROM
 		return c
@@ -310,7 +314,7 @@ func _process(delta: float) -> void:
 			if source.is_valid():
 				a = source.call()
 			if not a.is_empty():
-				start(a.get("from"), a.get("path", {}), a.get("lips", []), a.get("landings", []))
+				start(a.get("from"), a.get("path", {}), a.get("lips", []), a.get("landings", []), float(a.get("v0", 0.0)), float(a.get("pedal", 1.0)))
 	if running:
 		_draw_t -= delta / maxf(Engine.time_scale, 1e-3)
 		if _draw_t <= 0.0:
