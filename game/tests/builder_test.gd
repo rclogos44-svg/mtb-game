@@ -19,6 +19,7 @@ func _run() -> void:
 	test_map()
 	await test_terrain()
 	test_undo_paths()
+	await test_dirt_pieces()
 	print("RESULT: %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
 	quit(1 if fails else 0)
 
@@ -185,3 +186,98 @@ func test_undo_paths() -> void:
 	u.undo()
 	check("undo restores a carved path exactly", gone and t.ground == with_path)
 	t.queue_free()
+
+
+# ------------------------------------------------------------------ Task 4: dirt pieces
+func ray_down(node: Node3D, x: float, z: float) -> float:
+	var q := PhysicsRayQueryParameters3D.create(Vector3(x, 100, z), Vector3(x, -100, z))
+	var hit: Dictionary = node.get_world_3d().direct_space_state.intersect_ray(q)
+	return hit["position"].y if hit else NAN
+
+
+func ray_hit(node: Node3D, x: float, z: float) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(Vector3(x, 100, z), Vector3(x, -100, z))
+	return node.get_world_3d().direct_space_state.intersect_ray(q)
+
+
+func place(m: BuilderMap, type: String, params := {}, pos := Vector3.ZERO, yaw := 0.0) -> Node3D:
+	var n := PieceFactory.build({"type": type, "pos": pos, "yaw": yaw, "params": params, "id": 1}, m)
+	root.add_child(n)
+	return n
+
+
+func test_dirt_pieces() -> void:
+	var m := BuilderMap.new_plot(100.0, 150.0, 0.0)
+	var tk := place(m, "takeoff", {"height": 1.8, "angle": 40.0})
+	await physics_frame
+	await physics_frame
+	var lip: Dictionary = tk.get_meta("lips")[0]
+	var lp: Vector3 = lip["pos"]
+	var top := ray_down(tk, lp.x, lp.z - 0.01)
+	var back := ray_down(tk, lp.x, lp.z - 0.31)
+	var ang := rad_to_deg(atan((top - back) / 0.3))
+	check("takeoff lip height and angle", absf(top - 1.8) < 0.03 and absf(ang - 40.0) < 2.0, "top %.3f angle %.1f" % [top, ang])
+	tk.queue_free()
+
+	var dbl := place(m, "double", {"height": 1.6, "gap": 3.5, "land_height": 1.4})
+	await physics_frame
+	await physics_frame
+	var dl: Vector3 = dbl.get_meta("lips")[0]["pos"]
+	var kn: Vector3 = dbl.get_meta("landings")[0]["knuckle"]
+	var mid := ray_down(dbl, 0.0, (dl.z + kn.z) * 0.5)
+	var kh := ray_down(dbl, 0.0, kn.z + 0.1)
+	check("double has a gap and a landing", dl.y - mid >= 0.5 and absf(kh - 1.4) < 0.03 and absf(kn.y - 1.4) < 0.03,
+		"lip %.2f gap %.2f knuckle %.2f/%.2f" % [dl.y, mid, kh, kn.y])
+	dbl.queue_free()
+
+	var hip := place(m, "hip", {"turn": 45.0}, Vector3(0, 0, 0), 0.3)
+	var hd: Vector3 = hip.get_meta("landings")[0]["dir"]
+	var want := Vector3(sin(0.3 + deg_to_rad(45.0)), 0, cos(0.3 + deg_to_rad(45.0)))
+	check("hip landing is turned", rad_to_deg(Vector3(hd.x, 0, hd.z).normalized().angle_to(want)) < 1.0, "dir %s" % hd)
+	hip.queue_free()
+
+	var berm := place(m, "berm", {"radius": 6.0, "turn": 90.0, "bank": 45.0})
+	await physics_frame
+	await physics_frame
+	# mid-turn: centre at (+6, 0, 0); riding line at radius 6 through the start
+	var a := deg_to_rad(45.0)
+	var c := Vector3(6, 0, 0)
+	var radial := Vector3(-cos(a), 0, sin(a))
+	var p0 := c + radial * 5.8
+	var p1 := c + radial * 6.2
+	var b0 := ray_down(berm, p0.x, p0.z)
+	var b1 := ray_down(berm, p1.x, p1.z)
+	var bank := rad_to_deg(atan((b1 - b0) / 0.4))
+	check("berm banks to its angle", absf(bank - 45.0) < 3.0, "bank %.1f" % bank)
+	berm.queue_free()
+
+	var all_ok := true
+	var bad := ""
+	var lips_ok := true
+	var lip_info := ""
+	for type in PieceCatalog.TYPES:
+		if PieceCatalog.TYPES[type]["group"] != "dirt":
+			continue
+		var n := place(m, type, {}, Vector3(0, 0, 0))
+		await physics_frame
+		await physics_frame
+		var has_mesh := false
+		var has_col := false
+		for ch in n.find_children("*", "MeshInstance3D", true, false):
+			has_mesh = has_mesh or (ch as MeshInstance3D).mesh != null
+		for ch in n.find_children("*", "CollisionShape3D", true, false):
+			has_col = has_col or (ch as CollisionShape3D).shape != null
+		if not (has_mesh and has_col):
+			all_ok = false
+			bad += type + " "
+		for l in n.get_meta("lips", []):
+			var q: Vector3 = l["pos"]
+			var d: Vector3 = l["dir"]
+			var flat := Vector3(d.x, 0, d.z).normalized()
+			var y := ray_down(n, q.x - flat.x * 0.02, q.z - flat.z * 0.02)
+			if absf(y - q.y) > 0.05:
+				lips_ok = false
+				lip_info += "%s %.2f/%.2f " % [type, y, q.y]
+		n.free()
+	check("every dirt type builds with defaults", all_ok, bad)
+	check("lips metadata matches the mesh", lips_ok, lip_info)
