@@ -19,6 +19,7 @@ var paths: Array = []                 ## {"pts": Array[Vector2], "width", "bank"
 var pieces: Array = []                ## {"type", "pos": Vector3, "yaw", "params": Dictionary, "id"}
 var markers: Array = []               ## {"n": 1-9, "pos": Vector3, "yaw"}
 var _next_id := 1
+var file := ""                        ## where BuilderStorage saved it (not part of the map data)
 
 
 static func new_plot(sx: float, sz: float, grade: float) -> BuilderMap:

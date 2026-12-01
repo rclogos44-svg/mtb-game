@@ -21,6 +21,7 @@ func _run() -> void:
 	test_undo_paths()
 	await test_dirt_pieces()
 	await test_wood_pieces()
+	test_storage()
 	print("RESULT: %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
 	quit(1 if fails else 0)
 
@@ -348,3 +349,30 @@ func test_wood_pieces() -> void:
 			bad += type + " "
 		n.free()
 	check("every type in the catalog builds", bad == "" and PieceCatalog.TYPES.size() >= 31, bad + " (%d types)" % PieceCatalog.TYPES.size())
+
+
+# ------------------------------------------------------------------ Task 6: storage
+func test_storage() -> void:
+	BuilderStorage.root_dir = "user://maps_test"
+	for e in BuilderStorage.list():
+		BuilderStorage.delete(e["path"])
+	var m := BuilderMap.new_plot(120.0, 160.0, 0.06)
+	m.name = "My Line!"
+	m.pieces.append({"type": "double", "pos": Vector3(10, 0, 30), "yaw": 0.1, "params": {"gap": 4.0}, "id": m.next_id()})
+	m.heights[m.index(3, 4)] = 7.25
+	var path := BuilderStorage.save(m)
+	var listed := BuilderStorage.list()
+	check("save then list shows the map", listed.size() == 1 and listed[0]["name"] == "My Line!" and listed[0]["path"] == path
+		and listed[0]["size"] == Vector2(120, 160), str(listed))
+	var back := BuilderStorage.load(path)
+	check("load returns an identical map", back != null and back.heights == m.heights and back.pieces.size() == 1
+		and back.pieces[0]["params"]["gap"] == 4.0 and absf(back.slope - 0.06) < 1e-6)
+	var m2 := BuilderMap.new_plot(100.0, 150.0, 0.04)
+	m2.name = "My Line!"
+	var path2 := BuilderStorage.save(m2)
+	var again := BuilderStorage.save(m)
+	check("two maps with the same name get distinct files", path2 != path and again == path and BuilderStorage.list().size() == 2,
+		"%s %s %s" % [path, path2, again])
+	BuilderStorage.delete(path)
+	check("delete removes it", BuilderStorage.list().size() == 1 and not FileAccess.file_exists(path))
+	BuilderStorage.delete(path2)
