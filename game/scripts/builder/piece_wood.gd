@@ -133,8 +133,14 @@ static func build(node: Node3D, piece: Dictionary, ground: Callable = Callable()
 				w.post(Vector3(t.x + 0.1, t.y, z), 0.0)
 			node.set_meta("surface_mid", Vector3(across.x * slant * 0.5, across.y * slant * 0.5, L * 0.5))
 		"wood_berm":
-			var tris := PieceFactory.berm(P.call("radius"), P.call("turn"), P.call("bank"), P.call("width"))
+			var R: float = P.call("radius")
+			var tris := PieceFactory.berm(R, P.call("turn"), P.call("bank"), P.call("width"))
 			w.solid(tris)
+			var m := ShaderMaterial.new()
+			m.shader = load("res://scripts/builder/wood_planks.gdshader")
+			m.set_shader_parameter("centre", Vector3(R * (1.0 if P.call("turn") >= 0.0 else -1.0), 0, 0))
+			m.set_shader_parameter("radius", R)
+			w.solid_mat = m
 		"seesaw":
 			_seesaw(node, w, P.call("length"), P.call("width"), P.call("height"))
 		"tower":
@@ -280,6 +286,7 @@ class _Wood:
 	var cols: Array = []          ## [Shape3D, Transform3D]
 	var kits: Array = []          ## [Mesh, Transform3D]
 	var ground: Callable = func(_z: float) -> float: return 0.0
+	var solid_mat: Material
 
 	## One board: a box whose top face is the riding surface (collides).
 	func board(xf: Transform3D, size: Vector3) -> void:
@@ -370,7 +377,7 @@ class _Wood:
 			kits.append([m, xf])
 
 	func finish(node: Node3D) -> void:
-		for pair in [[planks, PieceWood.wood_mat()], [frame, PieceWood.beam_mat()], [solids, PieceWood.wood_mat()]]:
+		for pair in [[planks, PieceWood.wood_mat()], [frame, PieceWood.beam_mat()], [solids, solid_mat if solid_mat else PieceWood.wood_mat()]]:
 			var tris: PackedVector3Array = pair[0]
 			if tris.is_empty():
 				continue

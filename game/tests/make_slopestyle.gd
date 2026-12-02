@@ -46,14 +46,14 @@ func layout() -> BuilderMap:
 	var m := BuilderMap.new_plot(SIZE.x, SIZE.y, SLOPE)
 	m.name = "Slopestyle"
 	var pos := Vector2(100, 8)
-	var yaw := 0.0
+	var st := {"yaw": 0.0}      # (lambdas copy locals, so the heading lives in a dictionary)
 	var pts: Array = []
 	var flat := func(d: float) -> float:            # piece-local length -> plan length
-		var g := SLOPE * cos(yaw)
+		var g := SLOPE * cos(float(st["yaw"]))
 		return d / sqrt(1.0 + g * g)
-	var fwd := func() -> Vector2: return Vector2(sin(yaw), cos(yaw))
-	var add := func(type: String, at: Vector2, params: Dictionary, y := yaw) -> void:
-		m.pieces.append({"type": type, "pos": Vector3(at.x, 0, at.y), "yaw": y, "params": params, "id": m.next_id()})
+	var fwd := func() -> Vector2: return Vector2(sin(float(st["yaw"])), cos(float(st["yaw"])))
+	var add := func(type: String, at: Vector2, params: Dictionary) -> void:
+		m.pieces.append({"type": type, "pos": Vector3(at.x, 0, at.y), "yaw": float(st["yaw"]), "params": params, "id": m.next_id()})
 	for i in line.size():
 		var e: Dictionary = line[i]
 		match e["k"]:
@@ -100,6 +100,7 @@ func layout() -> BuilderMap:
 				var turn := deg_to_rad(e["turn"])
 				var sgn := signf(turn)
 				add.call(e["k"], pos, {"radius": R, "turn": e["turn"], "bank": e["bank"], "width": e["width"]})
+				var yaw: float = st["yaw"]
 				var right := Vector2(cos(yaw), -sin(yaw))
 				var f: Vector2 = fwd.call()
 				var steps := maxi(3, int(absf(turn) / deg_to_rad(10.0)))
@@ -107,7 +108,7 @@ func layout() -> BuilderMap:
 					var a := absf(turn) * k / steps
 					pts.append(pos + right * sgn * R * (1.0 - cos(a)) + f * R * sin(a))
 				pos = pts[-1]
-				yaw += turn
+				st["yaw"] = yaw + turn
 			"finish":
 				pos += fwd.call() * 6.0
 				pts.append(pos)

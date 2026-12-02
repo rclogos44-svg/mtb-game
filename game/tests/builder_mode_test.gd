@@ -43,6 +43,7 @@ func _run() -> void:
 	await frames(3)
 	await run_tests()
 	await run_ui_tests()
+	await run_slopestyle_tests()
 	print("RESULT: %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
 	quit(1 if fails else 0)
 
@@ -171,3 +172,25 @@ func run_ui_tests() -> void:
 		str(lsp.map(func(x): return snappedf(x["kmh"], 0.1))))
 	ui.lip_test.button_pressed = false
 	b.close()
+
+
+# ------------------------------------------------------------------ the Slopestyle level
+func run_slopestyle_tests() -> void:
+	var before := BuilderStorage.list().size()
+	await key(KEY_8)
+	await frames(3)
+	var b: Builder = main.get_builder()
+	var top: Vector3 = b.to_global(Vector3(b.marker(1)["pos"]))
+	var d := main.bike.global_position.distance_to(top + Vector3(0, 0.05, 0))
+	check("8 opens the slopestyle to ride from the tower", b.is_open and b.as_level and b.mode == "ride" and b.map.name == "Slopestyle"
+		and d < 0.3 and b.map.pieces.size() > 20, "off by %.2f m, %d pieces" % [d, b.map.pieces.size()])
+	main.bike.reset_bike(Transform3D(Basis(), b.to_global(Vector3(60, 0, 200))))
+	await frames(5)
+	await key(KEY_8)
+	await frames(3)
+	d = main.bike.global_position.distance_to(top + Vector3(0, 0.05, 0))
+	check("8 again goes back to the top", d < 0.3, "off by %.2f m" % d)
+	await key(KEY_4)
+	await frames(3)
+	check("an area key leaves the slopestyle without saving it", not b.is_open and BuilderStorage.list().size() == before
+		and main.bike.global_position.distance_to(main.get_alpine().start_xform().origin) < 1.0)
