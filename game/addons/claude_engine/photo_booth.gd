@@ -109,7 +109,10 @@ func _save(img: Image, name: String) -> bool:
 	if img == null or img.is_empty() or flat(img):
 		_quit("photo booth: %s came out blank; nothing saved" % name, 3)
 		return false
-	img.save_png(out_dir.path_join(name + ".png"))
+	var err := img.save_png(out_dir.path_join(name + ".png"))
+	if err != OK:
+		_quit("photo booth: couldn't save %s.png in %s (%s)" % [name, out_dir, error_string(err)], 5)
+		return false
 	return true
 
 
@@ -120,7 +123,10 @@ func _run() -> void:
 		return
 	if out_dir.is_relative_path() and not out_dir.begins_with("res://") and not out_dir.begins_with("user://"):
 		out_dir = ProjectSettings.globalize_path("res://").path_join(out_dir) if not out_dir.begins_with("/") else out_dir
-	DirAccess.make_dir_recursive_absolute(out_dir)
+	var derr := DirAccess.make_dir_recursive_absolute(out_dir)
+	if derr != OK and not DirAccess.dir_exists_absolute(out_dir):
+		_quit("photo booth: can't make the folder %s (%s)" % [out_dir, error_string(derr)], 5)
+		return
 	var c := Vector3(0, 0.75, -0.15)
 	var views := {"front": Vector3(0, 1.0, -4.2), "side": Vector3(4.2, 0.95, -0.15), "three_quarter": Vector3(3.0, 1.6, -3.0)}
 	for n in views:
