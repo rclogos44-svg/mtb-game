@@ -225,9 +225,9 @@ func _run() -> void:
 			var err: float = p["past"] - target
 			print("%-12s gap %5.2f  lands %5.2f m past the knuckle (target %.2f)  %s  lip %.0f km/h" % [e["name"], e["gap"], p["past"], target, p["kind"], p["kmh"]])
 			var pl := PieceProfiles.landing(e["land_height"], e["land_angle"])
-			if p["kind"] == "clean" and p["past"] >= 1.5 and p["past"] <= 0.55 * pl[-1].x:
+			if p["kind"] == "clean" and p["past"] >= 1.5 and p["past"] <= 0.7 * pl[-1].x:
 				break
-			e["gap"] = clampf(e["gap"] + err * 0.9, 1.0, 22.0)
+			e["gap"] = clampf(e["gap"] + err * 0.5, 1.0, 22.0)
 	var mf := layout()
 	var rf := await ride(mf)
 	print("final: ", rf["status"], " ", rf["td"].map(func(x): return "%s@%.0fkmh" % [x["kind"], x["lip_speed"]]))
