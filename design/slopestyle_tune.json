@@ -39,12 +39,12 @@
     "len": 10.0
   },
   {
-    "gap": 9.0,
+    "gap": 7.67,
     "height": 3.5,
     "id": 5,
     "k": "drop",
-    "land_angle": 36.0,
-    "land_height": 2.0,
+    "land_angle": 35.0,
+    "land_height": 2.8,
     "length": 4.0,
     "name": "Timber Drop",
     "width": 3.0
@@ -67,7 +67,7 @@
   },
   {
     "angle": 44.0,
-    "gap": 9.9327740573883,
+    "gap": 16.34,
     "height": 3.0,
     "id": 7,
     "k": "double",
@@ -81,27 +81,27 @@
     "len": 12.0
   },
   {
-    "bank": 55.0,
-    "k": "wood_berm",
-    "name": "Wall of Wood",
-    "radius": 15.0,
-    "turn": -70.0,
-    "width": 3.5
+    "gap": 2.77186168190092,
+    "height": 4.5,
+    "id": 9,
+    "k": "drop",
+    "land_angle": 36.0,
+    "land_height": 3.0,
+    "length": 5.0,
+    "name": "Sky Deck",
+    "width": 3.0
   },
   {
     "k": "run",
     "len": 14.0
   },
   {
-    "gap": 3.85795232534409,
-    "height": 4.5,
-    "id": 10,
-    "k": "drop",
-    "land_angle": 36.0,
-    "land_height": 2.4,
-    "length": 5.0,
-    "name": "Sky Deck",
-    "width": 3.0
+    "bank": 52.0,
+    "k": "wood_berm",
+    "name": "Wall of Wood",
+    "radius": 20.0,
+    "turn": -70.0,
+    "width": 4.0
   },
   {
     "k": "run",
@@ -121,7 +121,7 @@
   },
   {
     "angle": 45.0,
-    "gap": 9.63912465333939,
+    "gap": 15.3220680713654,
     "height": 3.4,
     "id": 12,
     "k": "double",
