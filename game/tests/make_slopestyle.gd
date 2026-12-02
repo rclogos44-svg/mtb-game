@@ -17,7 +17,7 @@ var line: Array = [
 	{"k": "run", "len": 10.0},
 	{"k": "double", "name": "Big Step", "height": 3.0, "angle": 43.0, "gap": 19.5, "land_height": 3.0, "land_angle": 41.0, "width": 3.5},
 	{"k": "run", "len": 10.0},
-	{"k": "drop", "name": "Timber Drop", "height": 3.5, "length": 4.0, "gap": 9.0, "land_height": 2.0, "land_angle": 36.0, "width": 3.0},
+	{"k": "drop", "name": "Timber Drop", "height": 3.5, "length": 4.0, "gap": 9.4, "land_height": 2.8, "land_angle": 35.0, "width": 3.0},
 	{"k": "run", "len": 14.0},
 	{"k": "berm", "name": "Big Berm", "radius": 15.0, "turn": 35.0, "bank": 50.0, "width": 4.5},
 	{"k": "run", "len": 22.0},
@@ -25,7 +25,7 @@ var line: Array = [
 	{"k": "run", "len": 12.0},
 	{"k": "wood_berm", "name": "Wall of Wood", "radius": 20.0, "turn": -70.0, "bank": 52.0, "width": 4.0},
 	{"k": "run", "len": 14.0},
-	{"k": "drop", "name": "Sky Deck", "height": 4.5, "length": 5.0, "gap": 3.86, "land_height": 2.4, "land_angle": 36.0, "width": 3.0},
+	{"k": "drop", "name": "Sky Deck", "height": 4.5, "length": 5.0, "gap": 3.86, "land_height": 3.0, "land_angle": 36.0, "width": 3.0},
 	{"k": "run", "len": 14.0},
 	{"k": "wood_berm", "name": "Timber Turn", "radius": 15.0, "turn": 35.0, "bank": 50.0, "width": 3.5},
 	{"k": "run", "len": 24.0},
@@ -240,7 +240,9 @@ func _run() -> void:
 			continue
 		var target := target_for(e)
 		var win := window_for(e)
-		for it in 12:
+		var lo := -1.0          # a gap known to land too far down (needs to be longer)
+		var hi := -1.0          # a gap known to land too close (needs to be shorter)
+		for it in 14:
 			var m := layout()
 			var pasts: Array = []
 			var all_clean := true
@@ -266,7 +268,14 @@ func _run() -> void:
 				", ".join(pasts.map(func(q): return "%.1f" % q)), win.x, win.y, target, kmh, "  OK" if all_clean else ""])
 			if all_clean:
 				break
-			e["gap"] = clampf(e["gap"] + (mean - target) * 0.5, 1.0, 22.0)
+			if mean > target:
+				lo = e["gap"]
+			else:
+				hi = e["gap"]
+			if lo > 0.0 and hi > 0.0:
+				e["gap"] = (lo + hi) * 0.5            # bracketed: bisect
+			else:
+				e["gap"] = clampf(e["gap"] + (mean - target) * 0.5, 1.0, 22.0)
 	var mf := layout()
 	var rf := await ride(mf)
 	print("final: ", rf["status"], " ", rf["td"].map(func(x): return "%s@%.0fkmh" % [x["kind"], x["lip_speed"]]))
