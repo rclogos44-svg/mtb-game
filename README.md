@@ -300,15 +300,15 @@ Press **8** (on a phone, tap SLOPE) for the slopestyle course: one line down a
 
 | Feature | What it is |
 |---|---|
-| Opener | double, 2.6 m lip at 42°, about a 19.5 m gap |
-| Big Step | double, 3.0 m lip at 43°, about a 19.5 m gap |
+| Opener | double, 2.6 m lip at 42°, 19.5 m gap (about 51 km/h at the lip) |
+| Big Step | double, 3.0 m lip at 43°, 19.5 m gap |
 | Timber Drop | 3.5 m wooden drop deck onto a dirt landing |
 | Big Berm | dirt berm, 15 m radius, banked 50° |
-| Canyon | double, 3.0 m lip at 44° |
-| Wall of Wood | wooden berm, 20 m radius, banked 52° |
+| Canyon | double, 3.0 m lip at 44°, 16.3 m gap (about 50 km/h) |
 | Sky Deck | 4.5 m wooden drop deck |
+| Wall of Wood | wooden berm, 20 m radius, banked 52°, turning 70° |
 | Timber Turn | wooden berm, banked 50° |
-| The Big One | double, 3.4 m lip at 45° |
+| The Big One | double, 3.4 m lip at 45°, 15.3 m gap (about 48 km/h) |
 
 No rollers, just jumps, drops and berms. **Pedal off the tower, keep
 pedalling, pop every lip** and every jump and drop lands on its slope.
