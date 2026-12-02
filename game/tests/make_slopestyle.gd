@@ -17,7 +17,7 @@ var line: Array = [
 	{"k": "run", "len": 10.0},
 	{"k": "double", "name": "Big Step", "height": 3.0, "angle": 43.0, "gap": 19.5, "land_height": 3.0, "land_angle": 41.0, "width": 3.5},
 	{"k": "run", "len": 10.0},
-	{"k": "drop", "name": "Timber Drop", "height": 3.5, "length": 4.0, "gap": 9.4, "land_height": 2.8, "land_angle": 35.0, "width": 3.0},
+	{"k": "drop", "name": "Timber Drop", "height": 3.5, "length": 4.0, "gap": 7.67, "land_height": 2.8, "land_angle": 35.0, "width": 3.0},
 	{"k": "run", "len": 14.0},
 	{"k": "berm", "name": "Big Berm", "radius": 15.0, "turn": 35.0, "bank": 50.0, "width": 4.5},
 	{"k": "run", "len": 22.0},
@@ -214,6 +214,14 @@ func target_for(e: Dictionary) -> float:
 
 func _run() -> void:
 	var check := OS.get_cmdline_user_args().has("check")
+	if OS.get_cmdline_user_args().has("diag"):
+		var md := layout()
+		for v in VARIANTS:
+			var rd := await ride(md, v[0], v[1])
+			print("diag %+.1f/%.2f %s %s lips %s" % [v[0], v[1], rd["status"], rd["why"], rd["lips"].map(func(x): return "%d@%s" % [roundi(x["kmh"]), Vector3(x["pos"]).snapped(Vector3.ONE)])])
+			print("   td ", rd["td"].map(func(t): return "%s %s" % [t["kind"][0], Vector3(t["pos"]).snapped(Vector3.ONE * 0.1)]))
+		quit()
+		return
 	if check:
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(OUT))
 		var m0 := BuilderMap.from_dict(d)

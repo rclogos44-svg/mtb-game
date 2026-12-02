@@ -193,10 +193,11 @@ static func berm(radius: float, turn: float, bank: float, tw: float) -> PackedVe
 	var span := deg_to_rad(absf(turn))
 	var c := Vector3(radius * sgn, 0, 0)
 	var tb := tan(deg_to_rad(bank))
-	# the riding line (radius `radius`) runs low on the bank, 1 m in from its
-	# foot; the wall rises above it. Ends fade in so you roll onto it.
+	# the riding line (radius `radius`) runs low on the bank, 0.6 m in from
+	# its foot; the wall rises above it. The bank fades in and out over half
+	# the turn each way, so it never kicks you up on the way in or out.
 	var ease := 0.4
-	var fade := minf(0.8, span / 3.0)
+	var fade := span * 0.5
 	var prof := PackedVector2Array()
 	for i in 13:
 		var rr := tw * i / 12.0
@@ -214,7 +215,7 @@ static func berm(radius: float, turn: float, bank: float, tw: float) -> PackedVe
 		for q in prof:
 			pts.append(Vector2(q.x, q.y * f))
 		pts.append(Vector2(tw + 0.4 + ytop * f * SIDE + SKIRT, -SKIRT))
-		secs.append({"c": c + out * (radius - 1.0), "r": out, "pts": pts})
+		secs.append({"c": c + out * (radius - 0.6), "r": out, "pts": pts})
 	return sweep(secs)
 
 

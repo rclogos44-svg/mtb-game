@@ -205,7 +205,7 @@ static func next_lip_distance(p: Vector3, hv: Vector3, lips_g: Array) -> float:
 		var along := r.dot(vh)
 		if along < -0.5 or along > 40.0:
 			continue
-		if (r - vh * along).length() > 2.0:
+		if (r - vh * along).length() > 3.0:
 			continue
 		best = minf(best, along)
 	return best
