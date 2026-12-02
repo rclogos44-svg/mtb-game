@@ -121,13 +121,17 @@ static func build(piece: Dictionary, map: BuilderMap, height: Callable = Callabl
 		_:
 			if not PieceCatalog.TYPES.has(type):
 				return node
-			var r := PieceWood.build(node, piece)
+			var base := node.transform
+			var gf := func(z: float) -> float:
+				var q := base.origin + base.basis.z * z
+				return float(height.call(q.x, q.z)) - base.origin.y
+			var r := PieceWood.build(node, piece, gf if PieceWood.upright(type) else Callable())
 			lips = r["lips"]
 			landings = r["landings"]
 	if not tris.is_empty():
 		_finish(node, tris, dirt_material())
 	var xf := node.transform
-	for k in ["surface_mid", "spawn_hint", "high_end"]:
+	for k in ["surface_mid", "spawn_hint", "high_end", "exit"]:
 		if node.has_meta(k):
 			node.set_meta(k, xf * Vector3(node.get_meta(k)))
 	node.set_meta("lips", lips.map(func(l): return {"pos": xf * l["pos"], "dir": (xf.basis * l["dir"]).normalized(), "kind": l["kind"]}))
@@ -144,6 +148,19 @@ static func placement(piece: Dictionary, height: Callable, level := false) -> Tr
 	var y: float = height.call(pos.x, pos.z)
 	if level:
 		return Transform3D(Basis(Vector3.UP, yaw), Vector3(pos.x, y, pos.z))
+	if String(piece.get("type", "")) in ["berm", "wood_berm"]:
+		# a berm swings across the hill: lay it on the hillside's plane, measured
+		# round the middle of the turn
+		var R := PieceCatalog.param(piece, "radius")
+		var r0 := Vector3(cos(yaw), 0.0, -sin(yaw)) * signf(PieceCatalog.param(piece, "turn") + 1e-6)
+		var c := pos + r0 * R * 0.5 + f * R * 0.5
+		var gx: float = (float(height.call(c.x + 3.0, c.z)) - float(height.call(c.x - 3.0, c.z))) / 6.0
+		var gz: float = (float(height.call(c.x, c.z + 3.0)) - float(height.call(c.x, c.z - 3.0))) / 6.0
+		var fw := Vector3(f.x, gx * f.x + gz * f.z, f.z).normalized()
+		var rp := Vector3(cos(yaw), 0.0, -sin(yaw))
+		var rt := Vector3(rp.x, gx * rp.x + gz * rp.z, rp.z)
+		rt = (rt - fw * rt.dot(fw)).normalized()
+		return Transform3D(Basis(rt, fw.cross(rt), fw), Vector3(pos.x, y, pos.z))
 	var dh: float = float(height.call(pos.x + f.x * 2.0, pos.z + f.z * 2.0)) - float(height.call(pos.x - f.x * 2.0, pos.z - f.z * 2.0))
 	var fwd := Vector3(f.x, dh / 4.0, f.z).normalized()
 	var right := Vector3.UP.cross(fwd).normalized()

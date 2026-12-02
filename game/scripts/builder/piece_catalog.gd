@@ -12,10 +12,10 @@ const TYPES := {
 	"takeoff": {"group": "dirt", "label": "Takeoff", "params": {
 		"height": [1.5, 0.3, 4.5, "m"], "angle": [40.0, 10.0, 70.0, "°"], "width": [2.5, 1.2, 6.0, "m"]}},
 	"landing": {"group": "dirt", "label": "Landing", "params": {
-		"height": [1.5, 0.3, 4.5, "m"], "angle": [40.0, 20.0, 55.0, "°"], "width": [3.0, 1.2, 6.0, "m"]}},
+		"height": [1.5, 0.3, 6.0, "m"], "angle": [40.0, 20.0, 55.0, "°"], "width": [3.0, 1.2, 6.0, "m"]}},
 	"double": {"group": "dirt", "label": "Double", "params": {
-		"height": [1.5, 0.3, 4.5, "m"], "angle": [40.0, 10.0, 70.0, "°"], "gap": [3.5, 0.5, 12.0, "m"],
-		"land_height": [1.5, 0.3, 4.5, "m"], "land_angle": [40.0, 20.0, 55.0, "°"], "width": [2.5, 1.2, 6.0, "m"]}},
+		"height": [1.5, 0.3, 5.5, "m"], "angle": [40.0, 10.0, 70.0, "°"], "gap": [3.5, 0.5, 22.0, "m"],
+		"land_height": [1.5, 0.3, 6.0, "m"], "land_angle": [40.0, 20.0, 55.0, "°"], "width": [2.5, 1.2, 6.0, "m"]}},
 	"table": {"group": "dirt", "label": "Table", "params": {
 		"height": [1.2, 0.3, 3.5, "m"], "angle": [30.0, 10.0, 60.0, "°"], "gap": [3.0, 1.0, 10.0, "m"],
 		"land_angle": [35.0, 20.0, 55.0, "°"], "width": [3.0, 1.2, 6.0, "m"]}},
@@ -44,7 +44,7 @@ const TYPES := {
 	"kicker": {"group": "wood_jump", "label": "Kicker", "params": {
 		"height": [1.2, 0.3, 3.0, "m"], "angle": [35.0, 10.0, 60.0, "°"], "width": [2.0, 1.0, 4.0, "m"]}},
 	"drop_deck": {"group": "wood_jump", "label": "Drop deck", "params": {
-		"height": [1.5, 0.5, 5.0, "m"], "length": [4.0, 2.0, 10.0, "m"], "width": [2.0, 1.0, 4.0, "m"]}},
+		"height": [1.5, 0.5, 6.0, "m"], "length": [4.0, 2.0, 10.0, "m"], "width": [2.0, 1.0, 4.0, "m"]}},
 	"wood_landing": {"group": "wood_jump", "label": "Wooden landing", "params": {
 		"height": [1.5, 0.5, 4.0, "m"], "angle": [35.0, 20.0, 50.0, "°"], "width": [3.0, 1.5, 5.0, "m"]}},
 	# ---------------------------------------------------------------- wood you ride on

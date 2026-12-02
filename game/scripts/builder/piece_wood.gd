@@ -44,9 +44,13 @@ static func upright(type: String) -> bool:
 
 
 ## Build into `node` (already placed). Returns {"lips": [], "landings": []} in node-local space.
-static func build(node: Node3D, piece: Dictionary) -> Dictionary:
+## `ground`: func(local z) -> ground height relative to the piece's base
+## along its heading (upright pieces on a slope: posts and roll-ins reach it).
+static func build(node: Node3D, piece: Dictionary, ground: Callable = Callable()) -> Dictionary:
 	var P := func(n: String) -> float: return PieceCatalog.param(piece, n)
 	var w := _Wood.new()
+	if ground.is_valid():
+		w.ground = ground
 	var lips: Array = []
 	var landings: Array = []
 	var type := String(piece.get("type", ""))
@@ -138,15 +142,21 @@ static func build(node: Node3D, piece: Dictionary) -> Dictionary:
 			var d := 3.0
 			var W: float = P.call("width")
 			w.boards(_line(PackedVector2Array([Vector2(-d, h), Vector2(0, h)]), 0.3), W)
+			# the roll-in comes down to the ground where it lands, even on a hill
+			var drop := 0.0
 			var ro := _rollin(h)
+			for it in 3:
+				drop = maxf(-float(w.ground.call(ro[-1].x)), 0.0)
+				ro = PieceProfiles.shift(_rollin(h + drop), 0.0, -drop)
 			w.boards(_line(ro, 0.25), W)
 			w.frame_under(_line(ro, 0.25), W)
 			for x in [-W * 0.5, W * 0.5]:
 				for z in [-d, -d * 0.5, 0.0]:
-					w.post(Vector3(x, h - PLANK, z), 0.0)
+					w.post(Vector3(x, h - PLANK, z), float(w.ground.call(z)) - 0.3)
 				w.rail(Vector3(x, h, -d), Vector3(x, h, 0.0))
 			w.rail(Vector3(-W * 0.5, h, -d), Vector3(W * 0.5, h, -d))
 			node.set_meta("spawn_hint", Vector3(0, h, -d * 0.5))
+			node.set_meta("exit", Vector3(0, ro[-1].y, ro[-1].x))
 		"start_hut":
 			w.kit("StartHut", Transform3D.IDENTITY)
 			w.box_col(Transform3D(Basis(), Vector3(0, 1.3, -1.4)), Vector3(6.2, 2.6, 2.6))
@@ -269,6 +279,7 @@ class _Wood:
 	var solids := PackedVector3Array()
 	var cols: Array = []          ## [Shape3D, Transform3D]
 	var kits: Array = []          ## [Mesh, Transform3D]
+	var ground: Callable = func(_z: float) -> float: return 0.0
 
 	## One board: a box whose top face is the riding surface (collides).
 	func board(xf: Transform3D, size: Vector3) -> void:
@@ -299,15 +310,16 @@ class _Wood:
 		var acc := 0.0
 		for i in range(1, line.size()):
 			acc += line[i].distance_to(line[i - 1])
-			if line[i].y > 0.15 and (acc >= 1.2 or i == line.size() - 1):
+			var g: float = ground.call(line[i].z)
+			if line[i].y > g + 0.15 and (acc >= 1.2 or i == line.size() - 1):
 				acc = 0.0
 				for x in [-width * 0.5 + 0.06, width * 0.5 - 0.06]:
-					post(Vector3(x, line[i].y - PLANK, line[i].z), -0.3)
+					post(Vector3(x, line[i].y - PLANK, line[i].z), g - 0.3)
 		for x in [-width * 0.5 + 0.06, width * 0.5 - 0.06]:
 			for i in range(1, line.size()):
 				var a := line[i - 1] + Vector3(x, -PLANK - 0.1, 0)
 				var b := line[i] + Vector3(x, -PLANK - 0.1, 0)
-				if a.y > 0.0 or b.y > 0.0:
+				if a.y > float(ground.call(a.z)) or b.y > float(ground.call(b.z)):
 					beam(a, b, Vector2(0.08, 0.16))
 
 	func rails(line: PackedVector3Array, width: float) -> void:
