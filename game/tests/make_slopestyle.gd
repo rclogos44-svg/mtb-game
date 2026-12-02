@@ -13,7 +13,7 @@ const SIZE := Vector2(200, 420)
 var line: Array = [
 	{"k": "tower", "height": 9.0, "width": 3.0},
 	{"k": "run", "len": 10.0},
-	{"k": "double", "name": "Opener", "height": 2.6, "angle": 42.0, "gap": 19.5, "land_height": 2.6, "land_angle": 40.0, "width": 3.5},
+	{"k": "double", "name": "Opener", "height": 2.6, "angle": 42.0, "gap": 19.54, "land_height": 2.6, "land_angle": 40.0, "width": 3.5},
 	{"k": "run", "len": 10.0},
 	{"k": "double", "name": "Big Step", "height": 3.0, "angle": 43.0, "gap": 19.5, "land_height": 3.0, "land_angle": 41.0, "width": 3.5},
 	{"k": "run", "len": 10.0},
@@ -225,7 +225,7 @@ func _run() -> void:
 			var err: float = p["past"] - target
 			print("%-12s gap %5.2f  lands %5.2f m past the knuckle (target %.2f)  %s  lip %.0f km/h" % [e["name"], e["gap"], p["past"], target, p["kind"], p["kmh"]])
 			var pl := PieceProfiles.landing(e["land_height"], e["land_angle"])
-			if p["kind"] == "clean" and p["past"] > pl[10].x + 0.3 and p["past"] < pl[11].x - 0.2:
+			if p["kind"] == "clean" and p["past"] >= 1.5 and p["past"] <= 0.55 * pl[-1].x:
 				break
 			e["gap"] = clampf(e["gap"] + err * 0.9, 1.0, 22.0)
 	var mf := layout()
