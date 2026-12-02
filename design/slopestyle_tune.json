@@ -59,7 +59,7 @@
     "name": "Big Berm",
     "radius": 15.0,
     "turn": 35.0,
-    "width": 6.0
+    "width": 4.5
   },
   {
     "k": "run",
@@ -67,7 +67,7 @@
   },
   {
     "angle": 44.0,
-    "gap": 5.63596433341503,
+    "gap": 9.9327740573883,
     "height": 3.0,
     "id": 7,
     "k": "double",
@@ -86,14 +86,14 @@
     "name": "Wall of Wood",
     "radius": 15.0,
     "turn": -70.0,
-    "width": 4.5
+    "width": 3.5
   },
   {
     "k": "run",
     "len": 14.0
   },
   {
-    "gap": 5.08,
+    "gap": 3.85795232534409,
     "height": 4.5,
     "id": 10,
     "k": "drop",
@@ -113,7 +113,7 @@
     "name": "Timber Turn",
     "radius": 15.0,
     "turn": 35.0,
-    "width": 4.5
+    "width": 3.5
   },
   {
     "k": "run",
@@ -121,7 +121,7 @@
   },
   {
     "angle": 45.0,
-    "gap": 10.11,
+    "gap": 9.63912465333939,
     "height": 3.4,
     "id": 12,
     "k": "double",
