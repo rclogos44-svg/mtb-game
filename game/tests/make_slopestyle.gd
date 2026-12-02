@@ -19,15 +19,15 @@ var line: Array = [
 	{"k": "run", "len": 10.0},
 	{"k": "drop", "name": "Timber Drop", "height": 3.5, "length": 4.0, "gap": 9.0, "land_height": 2.0, "land_angle": 36.0, "width": 3.0},
 	{"k": "run", "len": 14.0},
-	{"k": "berm", "name": "Big Berm", "radius": 15.0, "turn": 35.0, "bank": 50.0, "width": 6.0},
+	{"k": "berm", "name": "Big Berm", "radius": 15.0, "turn": 35.0, "bank": 50.0, "width": 4.5},
 	{"k": "run", "len": 22.0},
-	{"k": "double", "name": "Canyon", "height": 3.0, "angle": 44.0, "gap": 7.19, "land_height": 3.0, "land_angle": 41.0, "width": 3.5},
+	{"k": "double", "name": "Canyon", "height": 3.0, "angle": 44.0, "gap": 5.64, "land_height": 3.0, "land_angle": 41.0, "width": 3.5},
 	{"k": "run", "len": 12.0},
-	{"k": "wood_berm", "name": "Wall of Wood", "radius": 15.0, "turn": -70.0, "bank": 55.0, "width": 4.5},
+	{"k": "wood_berm", "name": "Wall of Wood", "radius": 15.0, "turn": -70.0, "bank": 55.0, "width": 3.5},
 	{"k": "run", "len": 14.0},
 	{"k": "drop", "name": "Sky Deck", "height": 4.5, "length": 5.0, "gap": 5.08, "land_height": 2.4, "land_angle": 36.0, "width": 3.0},
 	{"k": "run", "len": 14.0},
-	{"k": "wood_berm", "name": "Timber Turn", "radius": 15.0, "turn": 35.0, "bank": 50.0, "width": 4.5},
+	{"k": "wood_berm", "name": "Timber Turn", "radius": 15.0, "turn": 35.0, "bank": 50.0, "width": 3.5},
 	{"k": "run", "len": 24.0},
 	{"k": "double", "name": "The Big One", "height": 3.4, "angle": 45.0, "gap": 10.11, "land_height": 3.4, "land_angle": 42.0, "width": 4.0},
 	{"k": "run", "len": 12.0},
@@ -157,7 +157,12 @@ func ride(m: BuilderMap) -> Dictionary:
 	while g.running and f < 40000:
 		await process_frame
 		f += 1
-	var out := {"td": g.touchdowns.duplicate(true), "lips": g.lip_speeds.duplicate(true), "status": g.status, "nodes": {}}
+	var out := {"td": g.touchdowns.duplicate(true), "lips": g.lip_speeds.duplicate(true), "status": g.status, "nodes": {},
+		"why": g.bike.bail_reason if g.bike else ""}
+	if OS.get_environment("TRACE") != "" and g.bike:
+		var rr: PackedVector3Array = g.traces["rear"]
+		for i in range(maxi(0, rr.size() - 900), rr.size(), 30):
+			print("  trace ", rr[i].snapped(Vector3.ONE * 0.01), " air ", g.traces["air"][i])
 	for id in nodes:
 		out["nodes"][id] = {"landings": nodes[id].get_meta("landings", [])}
 	g.stop()
@@ -201,7 +206,7 @@ func _run() -> void:
 		var m0 := BuilderMap.from_dict(d)
 		var r0 := await ride(m0)
 		var bad := 0 if r0["status"] == "finished" else 1
-		print("ghost: ", r0["status"], " lips ", r0["lips"].map(func(x): return roundi(x["kmh"])))
+		print("ghost: ", r0["status"], " ", r0["why"], " lips ", r0["lips"].map(func(x): return roundi(x["kmh"])))
 		for p in m0.pieces:
 			var pr := past_for(r0, int(p["id"]), float(p["params"].get("gap", 3.0)))
 			if r0["nodes"][int(p["id"])]["landings"].is_empty():
