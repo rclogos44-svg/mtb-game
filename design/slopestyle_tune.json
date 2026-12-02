@@ -1,0 +1,140 @@
+[
+  {
+    "height": 9.0,
+    "k": "tower",
+    "width": 3.0
+  },
+  {
+    "k": "run",
+    "len": 10.0
+  },
+  {
+    "angle": 42.0,
+    "gap": 21.4363556861877,
+    "height": 2.6,
+    "id": 2,
+    "k": "double",
+    "land_angle": 40.0,
+    "land_height": 2.6,
+    "name": "Opener",
+    "width": 3.5
+  },
+  {
+    "k": "run",
+    "len": 8.0
+  },
+  {
+    "angle": 43.0,
+    "gap": 12.6882489204407,
+    "height": 3.0,
+    "id": 3,
+    "k": "double",
+    "land_angle": 41.0,
+    "land_height": 3.0,
+    "name": "Big Step",
+    "width": 3.5
+  },
+  {
+    "k": "run",
+    "len": 8.0
+  },
+  {
+    "gap": 2.78943362236023,
+    "height": 3.5,
+    "id": 5,
+    "k": "drop",
+    "land_angle": 36.0,
+    "land_height": 2.0,
+    "length": 4.0,
+    "name": "Timber Drop",
+    "width": 3.0
+  },
+  {
+    "k": "run",
+    "len": 10.0
+  },
+  {
+    "bank": 50.0,
+    "k": "berm",
+    "name": "Big Berm",
+    "radius": 14.0,
+    "turn": 55.0,
+    "width": 6.0
+  },
+  {
+    "k": "run",
+    "len": 8.0
+  },
+  {
+    "angle": 44.0,
+    "gap": 4.70988130569458,
+    "height": 3.0,
+    "id": 7,
+    "k": "double",
+    "land_angle": 41.0,
+    "land_height": 3.0,
+    "name": "Canyon",
+    "width": 3.5
+  },
+  {
+    "k": "run",
+    "len": 10.0
+  },
+  {
+    "bank": 55.0,
+    "k": "wood_berm",
+    "name": "Wall of Wood",
+    "radius": 13.0,
+    "turn": -110.0,
+    "width": 4.5
+  },
+  {
+    "k": "run",
+    "len": 8.0
+  },
+  {
+    "gap": 1.0,
+    "height": 4.5,
+    "id": 10,
+    "k": "drop",
+    "land_angle": 36.0,
+    "land_height": 2.4,
+    "length": 5.0,
+    "name": "Sky Deck",
+    "width": 3.0
+  },
+  {
+    "k": "run",
+    "len": 10.0
+  },
+  {
+    "bank": 50.0,
+    "k": "wood_berm",
+    "name": "Timber Turn",
+    "radius": 14.0,
+    "turn": 55.0,
+    "width": 4.5
+  },
+  {
+    "k": "run",
+    "len": 8.0
+  },
+  {
+    "angle": 45.0,
+    "gap": 2.68301289081574,
+    "height": 3.4,
+    "id": 12,
+    "k": "double",
+    "land_angle": 42.0,
+    "land_height": 3.4,
+    "name": "The Big One",
+    "width": 4.0
+  },
+  {
+    "k": "run",
+    "len": 12.0
+  },
+  {
+    "k": "finish"
+  }
+]
