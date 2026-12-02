@@ -293,6 +293,34 @@ godot --headless --path game --fixed-fps 120 -s tests/builder_mode_test.gd
 same way from the same marker touches down at the same points (within 0.3 m;
 it measures 0.000 m).
 
+## Slopestyle
+
+Press **8** (on a phone, tap SLOPE) for the slopestyle course: one line down a
+15% hillside, from a 9 m wooden drop-in tower to the finish arch.
+
+| Feature | What it is |
+|---|---|
+| Opener | double, 2.6 m lip at 42°, about a 19.5 m gap |
+| Big Step | double, 3.0 m lip at 43°, about a 19.5 m gap |
+| Timber Drop | 3.5 m wooden drop deck onto a dirt landing |
+| Big Berm | dirt berm, 15 m radius, banked 50° |
+| Canyon | double, 3.0 m lip at 44° |
+| Wall of Wood | wooden berm, 20 m radius, banked 52° |
+| Sky Deck | 4.5 m wooden drop deck |
+| Timber Turn | wooden berm, banked 50° |
+| The Big One | double, 3.4 m lip at 45° |
+
+No rollers, just jumps, drops and berms. **Pedal off the tower, keep
+pedalling, pop every lip** and every jump and drop lands on its slope.
+
+It was built with the map builder's own pieces, and every gap was set by
+the ghost rider: `tests/make_slopestyle.gd` lays the line out, rides it with
+the ghost (the real bike) and moves each landing until four different rides
+(setting off from different spots on the deck, pedalling full or a bit
+less) all land clean. `-- check` re-rides the saved map the same way. The
+map is `game/assets/builder_maps/slopestyle.json`; press **Tab** on it to
+edit your own copy in the builder.
+
 ## Bails and speed
 
 * Crash (frame hits the ground or a jump face, land more than ~60 deg off,

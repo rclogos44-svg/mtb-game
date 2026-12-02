@@ -23,7 +23,7 @@ var line: Array = [
 	{"k": "run", "len": 22.0},
 	{"k": "double", "name": "Canyon", "height": 3.0, "angle": 44.0, "gap": 9.93, "land_height": 3.0, "land_angle": 41.0, "width": 3.5},
 	{"k": "run", "len": 12.0},
-	{"k": "wood_berm", "name": "Wall of Wood", "radius": 15.0, "turn": -70.0, "bank": 55.0, "width": 3.5},
+	{"k": "wood_berm", "name": "Wall of Wood", "radius": 20.0, "turn": -70.0, "bank": 52.0, "width": 4.0},
 	{"k": "run", "len": 14.0},
 	{"k": "drop", "name": "Sky Deck", "height": 4.5, "length": 5.0, "gap": 3.86, "land_height": 2.4, "land_angle": 36.0, "width": 3.0},
 	{"k": "run", "len": 14.0},
@@ -133,7 +133,13 @@ func layout() -> BuilderMap:
 
 
 ## Ride it with the ghost; returns {"td": touchdowns, "lips": lip speeds, "status"}.
-func ride(m: BuilderMap) -> Dictionary:
+## A few ways of riding it: where you set off on the deck (m along the line)
+## and how hard you pedal. A jump must land clean for all of them, not just
+## the ghost's exact ride, so a real rider gets some slack.
+const VARIANTS := [[0.0, 1.0], [-0.5, 1.0], [0.4, 1.0], [0.0, 0.85]]
+
+
+func ride(m: BuilderMap, shift := 0.0, pedal := 1.0) -> Dictionary:
 	var plot := Node3D.new()
 	plot.position = Vector3(0, 0, 4000)
 	root.add_child(plot)
@@ -152,7 +158,9 @@ func ride(m: BuilderMap) -> Dictionary:
 	var g := BuilderGhost.new()
 	plot.add_child(g)
 	var mk: Dictionary = m.markers[0]
-	g.start(Transform3D(Basis(Vector3.UP, float(mk["yaw"]) + PI), Vector3(mk["pos"]) + Vector3(0, 0.05, 0)), m.paths[0], lips, lands)
+	var yaw := float(mk["yaw"])
+	var at := Vector3(mk["pos"]) + Vector3(sin(yaw), 0, cos(yaw)) * shift + Vector3(0, 0.05, 0)
+	g.start(Transform3D(Basis(Vector3.UP, yaw + PI), at), m.paths[0], lips, lands, 0.0, pedal)
 	var f := 0
 	while g.running and f < 40000:
 		await process_frame
@@ -192,11 +200,16 @@ func past_for(r: Dictionary, id: int, gap := 30.0) -> Dictionary:
 
 
 ## Aim about 3 m past the knuckle: on the steep straight, clear of the roll-over.
-func target_for(e: Dictionary) -> float:
+## The clean part of a landing: from 1.5 m past the knuckle to 1 m before its end.
+func window_for(e: Dictionary) -> Vector2:
 	var p := PieceProfiles.landing(e["land_height"], e["land_angle"])
-	var u1 := p[10].x
-	var ua := p[11].x
-	return clampf(3.0, u1 + 0.8, maxf(ua - 0.5, u1 + 0.8))
+	return Vector2(1.5, p[-1].x - 1.0)
+
+
+## Aim a little before the middle of it, so faster and slower rides both land.
+func target_for(e: Dictionary) -> float:
+	var w := window_for(e)
+	return w.x + 0.45 * (w.y - w.x)
 
 
 func _run() -> void:
@@ -204,16 +217,20 @@ func _run() -> void:
 	if check:
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(OUT))
 		var m0 := BuilderMap.from_dict(d)
-		var r0 := await ride(m0)
-		var bad := 0 if r0["status"] == "finished" else 1
-		print("ghost: ", r0["status"], " ", r0["why"], " lips ", r0["lips"].map(func(x): return roundi(x["kmh"])))
-		for p in m0.pieces:
-			var pr := past_for(r0, int(p["id"]), float(p["params"].get("gap", 3.0)))
-			if r0["nodes"][int(p["id"])]["landings"].is_empty():
-				continue
-			print("  %-8s lands %s" % [p["type"], "%.2f m past the knuckle, %s" % [pr["past"], pr["kind"]] if not pr.is_empty() else "nowhere"])
-			if pr.is_empty() or pr["kind"] != "clean":
-				bad += 1
+		var bad := 0
+		for v in VARIANTS:
+			var r0 := await ride(m0, v[0], v[1])
+			bad += 0 if r0["status"] == "finished" else 1
+			print("ride: start %+.1f m, pedal %.2f: %s %s  lips %s" % [v[0], v[1], r0["status"], r0["why"], r0["lips"].map(func(x): return roundi(x["kmh"]))])
+			if r0["status"] == "crashed":
+				print("  crashed at ", Vector3(r0["td"][-1]["pos"]).snapped(Vector3.ONE * 0.1), " after ", r0["td"].slice(-4).map(func(t): return "%s %s" % [t["kind"], Vector3(t["pos"]).snapped(Vector3.ONE * 0.1)]))
+			for p in m0.pieces:
+				if r0["nodes"][int(p["id"])]["landings"].is_empty():
+					continue
+				var pr := past_for(r0, int(p["id"]), float(p["params"].get("gap", 3.0)))
+				print("  %-8s lands %s" % [p["type"], "%.2f m past the knuckle, %s" % [pr["past"], pr["kind"]] if not pr.is_empty() else "nowhere"])
+				if pr.is_empty() or pr["kind"] != "clean":
+					bad += 1
 		print("RESULT: %s" % ("OK" if bad == 0 else "FAILED"))
 		quit(0 if bad == 0 else 1)
 		return
@@ -222,21 +239,34 @@ func _run() -> void:
 		if not e["k"] in ["double", "drop"]:
 			continue
 		var target := target_for(e)
-		for it in 10:
+		var win := window_for(e)
+		for it in 12:
 			var m := layout()
-			var r := await ride(m)
-			print("   ride: %s  lips %s  landings %s" % [r["status"], r["lips"].map(func(x): return roundi(x["kmh"])), r["td"].filter(func(x): return x["lip_speed"] > 0.0).map(func(x): return x["kind"][0])])
-			var p := past_for(r, int(e["id"]), float(e["gap"]))
-			if p.is_empty():
-				print("%-12s gap %.2f: no touchdown on its landing (%s; %s)" % [e["name"], e["gap"], r["status"],
-					r["td"].map(func(x): return "%s %s" % [x["kind"], Vector3(x["pos"]).snapped(Vector3.ONE * 0.1)])])
+			var pasts: Array = []
+			var all_clean := true
+			var missing := false
+			var kmh := 0.0
+			for v in VARIANTS:
+				var r := await ride(m, v[0], v[1])
+				var p := past_for(r, int(e["id"]), float(e["gap"]))
+				if p.is_empty():
+					missing = true
+					print("   %s: no touchdown on its landing with start %+.1f pedal %.2f (%s)" % [e["name"], v[0], v[1], r["status"]])
+					break
+				pasts.append(p["past"])
+				kmh = maxf(kmh, p["kmh"])
+				all_clean = all_clean and p["kind"] == "clean" and p["past"] >= win.x and p["past"] <= win.y
+			if missing:
 				break
-			var err: float = p["past"] - target
-			print("%-12s gap %5.2f  lands %5.2f m past the knuckle (target %.2f)  %s  lip %.0f km/h" % [e["name"], e["gap"], p["past"], target, p["kind"], p["kmh"]])
-			var pl := PieceProfiles.landing(e["land_height"], e["land_angle"])
-			if p["kind"] == "clean" and p["past"] >= 1.5 and p["past"] <= pl[-1].x - 1.0:
+			var mean := 0.0
+			for q in pasts:
+				mean += q
+			mean /= pasts.size()
+			print("%-12s gap %5.2f  lands %s m past the knuckle (window %.1f-%.1f, aim %.1f)  lip up to %.0f km/h%s" % [e["name"], e["gap"],
+				", ".join(pasts.map(func(q): return "%.1f" % q)), win.x, win.y, target, kmh, "  OK" if all_clean else ""])
+			if all_clean:
 				break
-			e["gap"] = clampf(e["gap"] + err * 0.5, 1.0, 22.0)
+			e["gap"] = clampf(e["gap"] + (mean - target) * 0.5, 1.0, 22.0)
 	var mf := layout()
 	var rf := await ride(mf)
 	print("final: ", rf["status"], " ", rf["td"].map(func(x): return "%s@%.0fkmh" % [x["kind"], x["lip_speed"]]))

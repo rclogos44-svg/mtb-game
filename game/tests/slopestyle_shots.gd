@@ -20,7 +20,8 @@ func _run(main):
 		await process_frame
 		f += 1
 	b.ui.visible = false
-	print("ghost ", b.ghost.status, " lips ", b.ghost.lip_speeds.map(func(l): return roundi(l["kmh"])))
+	print("ghost ", b.ghost.status, " lips ", b.ghost.lip_speeds.map(func(l): return roundi(l["kmh"])), " td ", b.ghost.touchdowns.map(func(t): return "%s@%d %s" % [t["kind"], roundi(t["lip_speed"]), Vector3(t["pos"]).snapped(Vector3.ONE * 0.1)]))
+	if OS.get_environment("ONLY_GHOST") != "": quit(); return
 	var feats := b.map.pieces.filter(func(p): return p["type"] in ["tower", "double", "drop_deck", "berm", "wood_berm"])
 	var k := 0
 	for p in feats:
