@@ -25,11 +25,11 @@ var line: Array = [
 	{"k": "run", "len": 12.0},
 	{"k": "wood_berm", "name": "Wall of Wood", "radius": 15.0, "turn": -70.0, "bank": 55.0, "width": 4.5},
 	{"k": "run", "len": 14.0},
-	{"k": "drop", "name": "Sky Deck", "height": 4.5, "length": 5.0, "gap": 7.0, "land_height": 2.4, "land_angle": 36.0, "width": 3.0},
+	{"k": "drop", "name": "Sky Deck", "height": 4.5, "length": 5.0, "gap": 5.08, "land_height": 2.4, "land_angle": 36.0, "width": 3.0},
 	{"k": "run", "len": 14.0},
 	{"k": "wood_berm", "name": "Timber Turn", "radius": 15.0, "turn": 35.0, "bank": 50.0, "width": 4.5},
 	{"k": "run", "len": 24.0},
-	{"k": "double", "name": "The Big One", "height": 3.4, "angle": 45.0, "gap": 16.0, "land_height": 3.4, "land_angle": 42.0, "width": 4.0},
+	{"k": "double", "name": "The Big One", "height": 3.4, "angle": 45.0, "gap": 10.11, "land_height": 3.4, "land_angle": 42.0, "width": 4.0},
 	{"k": "run", "len": 12.0},
 	{"k": "finish"},
 ]
@@ -199,14 +199,16 @@ func _run() -> void:
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(OUT))
 		var m0 := BuilderMap.from_dict(d)
 		var r0 := await ride(m0)
-		var bad := 0
-		for i in line.size():
-			pass
-		print("ghost: ", r0["status"], " ", r0["td"].map(func(x): return "%s@%.0f" % [x["kind"], x["lip_speed"]]))
-		for td in r0["td"]:
-			if td["kind"] != "clean":
+		var bad := 0 if r0["status"] == "finished" else 1
+		print("ghost: ", r0["status"], " lips ", r0["lips"].map(func(x): return roundi(x["kmh"])))
+		for p in m0.pieces:
+			var pr := past_for(r0, int(p["id"]), float(p["params"].get("gap", 3.0)))
+			if r0["nodes"][int(p["id"])]["landings"].is_empty():
+				continue
+			print("  %-8s lands %s" % [p["type"], "%.2f m past the knuckle, %s" % [pr["past"], pr["kind"]] if not pr.is_empty() else "nowhere"])
+			if pr.is_empty() or pr["kind"] != "clean":
 				bad += 1
-		print("RESULT: %s" % ("OK" if bad == 0 and r0["status"] == "finished" else "FAILED"))
+		print("RESULT: %s" % ("OK" if bad == 0 else "FAILED"))
 		quit(0 if bad == 0 else 1)
 		return
 	for i in line.size():

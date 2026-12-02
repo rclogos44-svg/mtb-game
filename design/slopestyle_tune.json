@@ -10,7 +10,7 @@
   },
   {
     "angle": 42.0,
-    "gap": 21.4363556861877,
+    "gap": 19.54,
     "height": 2.6,
     "id": 2,
     "k": "double",
@@ -21,11 +21,11 @@
   },
   {
     "k": "run",
-    "len": 8.0
+    "len": 10.0
   },
   {
     "angle": 43.0,
-    "gap": 12.6882489204407,
+    "gap": 19.5,
     "height": 3.0,
     "id": 3,
     "k": "double",
@@ -36,10 +36,10 @@
   },
   {
     "k": "run",
-    "len": 8.0
+    "len": 10.0
   },
   {
-    "gap": 2.78943362236023,
+    "gap": 9.0,
     "height": 3.5,
     "id": 5,
     "k": "drop",
@@ -51,23 +51,23 @@
   },
   {
     "k": "run",
-    "len": 10.0
+    "len": 14.0
   },
   {
     "bank": 50.0,
     "k": "berm",
     "name": "Big Berm",
-    "radius": 14.0,
-    "turn": 55.0,
+    "radius": 15.0,
+    "turn": 35.0,
     "width": 6.0
   },
   {
     "k": "run",
-    "len": 8.0
+    "len": 22.0
   },
   {
     "angle": 44.0,
-    "gap": 4.70988130569458,
+    "gap": 7.19,
     "height": 3.0,
     "id": 7,
     "k": "double",
@@ -78,22 +78,22 @@
   },
   {
     "k": "run",
-    "len": 10.0
+    "len": 12.0
   },
   {
     "bank": 55.0,
     "k": "wood_berm",
     "name": "Wall of Wood",
-    "radius": 13.0,
-    "turn": -110.0,
+    "radius": 15.0,
+    "turn": -70.0,
     "width": 4.5
   },
   {
     "k": "run",
-    "len": 8.0
+    "len": 14.0
   },
   {
-    "gap": 1.0,
+    "gap": 5.08096354007721,
     "height": 4.5,
     "id": 10,
     "k": "drop",
@@ -105,23 +105,23 @@
   },
   {
     "k": "run",
-    "len": 10.0
+    "len": 14.0
   },
   {
     "bank": 50.0,
     "k": "wood_berm",
     "name": "Timber Turn",
-    "radius": 14.0,
-    "turn": 55.0,
+    "radius": 15.0,
+    "turn": 35.0,
     "width": 4.5
   },
   {
     "k": "run",
-    "len": 8.0
+    "len": 24.0
   },
   {
     "angle": 45.0,
-    "gap": 2.68301289081574,
+    "gap": 10.1095972657204,
     "height": 3.4,
     "id": 12,
     "k": "double",
