@@ -1,0 +1,33 @@
+{
+  "_about": "Bike and rider proportions in metres. Forward is -Z, up is +Y, origin on the ground under the bottom bracket. Read by bike_rider.gd and tools/build_bike.py, so both make the same parts with the same names.",
+  "wheel_radius": 0.34,
+  "crank": 0.17,
+  "gear_ratio": 0.4,
+  "thigh": 0.47,
+  "shin": 0.47,
+  "upper_arm": 0.31,
+  "forearm": 0.31,
+  "points": {
+    "rear_axle": [0, 0.34, 0.44], "front_axle": [0, 0.34, -0.76], "bb": [0, 0.32, 0.0],
+    "seat_top": [0, 0.84, 0.17], "head_top": [0, 0.9, -0.56], "head_bottom": [0, 0.76, -0.6],
+    "saddle": [0, 0.92, 0.2], "stem": [0, 1.0, -0.58], "grip_r": [0.36, 1.02, -0.55],
+    "hip_r": [0.1, 1.02, 0.18], "shoulder_r": [0.2, 1.42, -0.18], "neck": [0, 1.5, -0.24], "head": [0, 1.64, -0.3]
+  },
+  "tubes": [
+    {"name": "TopTube", "from": "seat_top", "to": "head_top", "r": 0.024, "part": "frame"},
+    {"name": "DownTube", "from": "bb", "to": "head_bottom", "r": 0.03, "part": "frame"},
+    {"name": "SeatTube", "from": "bb", "to": "seat_top", "r": 0.026, "part": "frame"},
+    {"name": "HeadTube", "from": "head_bottom", "to": "head_top", "r": 0.032, "part": "frame"},
+    {"name": "ChainstayR", "from": "bb", "to": "rear_axle", "r": 0.016, "part": "frame", "side": 0.05},
+    {"name": "SeatstayR", "from": "seat_top", "to": "rear_axle", "r": 0.013, "part": "frame", "side": 0.05},
+    {"name": "ForkR", "from": "head_bottom", "to": "front_axle", "r": 0.02, "part": "fork", "side": 0.06},
+    {"name": "SeatPost", "from": "seat_top", "to": "saddle", "r": 0.015, "part": "metal"},
+    {"name": "Stem", "from": "head_top", "to": "stem", "r": 0.018, "part": "metal"},
+    {"name": "Bars", "from": "grip_r", "to": "grip_l", "r": 0.012, "part": "metal"},
+    {"name": "Torso", "from": "neck", "to": "hip_c", "r": 0.13, "part": "shirt"}
+  ],
+  "colors": {
+    "frame": "#d9480f", "fork": "#2b2b2b", "metal": "#3a3a3a", "tyre": "#1c1c1c",
+    "shirt": "#2a6fdb", "shorts": "#1f2933", "skin": "#e0ac69", "helmet": "#f2f2f2", "shoe": "#111111"
+  }
+}

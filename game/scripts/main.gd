@@ -61,6 +61,12 @@ func _unhandled_input(e: InputEvent) -> void:
 		builder.ui.show_maps()
 		get_viewport().set_input_as_handled()
 		return
+	if e.is_action_pressed("engine_bike"):
+		var ev := bike.get_node_or_null("EngineVisual")
+		if ev:
+			ev.call("show_engine", not ev.visible)
+		get_viewport().set_input_as_handled()
+		return
 	if e.is_action_pressed("goto_slope"):
 		open_slopestyle()
 		get_viewport().set_input_as_handled()
@@ -184,6 +190,10 @@ static func make_bike(xform: Transform3D) -> Bike:
 	rider.name = "Rider"
 	vis.add_child(rider)
 	b.add_child(vis)
+	var ev := Node3D.new()
+	ev.name = "EngineVisual"
+	ev.set_script(load("res://scripts/engine_visual.gd"))
+	b.add_child(ev)
 	return b
 
 
@@ -195,7 +205,7 @@ func _bind_inputs() -> void:
 		"hop": [KEY_SPACE], "reset": [KEY_R], "camera": [KEY_C], "slowmo": [KEY_T],
 		"goto_trail": [KEY_2, KEY_G], "goto_base": [KEY_1],
 		"goto_park": [KEY_3, KEY_P], "goto_alpine": [KEY_4], "goto_dj": [KEY_5], "goto_dj_mid": [KEY_6], "goto_dj_flow": [KEY_7],
-		"builder": [KEY_B], "goto_slope": [KEY_8],
+		"builder": [KEY_B], "goto_slope": [KEY_8], "engine_bike": [KEY_V],
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
