@@ -17,15 +17,15 @@ var line: Array = [
 	{"k": "run", "len": 10.0},
 	{"k": "double", "name": "Big Step", "height": 3.0, "angle": 43.0, "gap": 19.5, "land_height": 3.0, "land_angle": 41.0, "width": 3.5},
 	{"k": "run", "len": 10.0},
-	{"k": "drop", "name": "Timber Drop", "height": 3.5, "length": 4.0, "gap": 3.0, "land_height": 2.0, "land_angle": 36.0, "width": 3.0},
+	{"k": "drop", "name": "Timber Drop", "height": 3.5, "length": 4.0, "gap": 9.0, "land_height": 2.0, "land_angle": 36.0, "width": 3.0},
 	{"k": "run", "len": 14.0},
 	{"k": "berm", "name": "Big Berm", "radius": 15.0, "turn": 35.0, "bank": 50.0, "width": 6.0},
 	{"k": "run", "len": 22.0},
-	{"k": "double", "name": "Canyon", "height": 3.0, "angle": 44.0, "gap": 14.0, "land_height": 3.0, "land_angle": 41.0, "width": 3.5},
+	{"k": "double", "name": "Canyon", "height": 3.0, "angle": 44.0, "gap": 7.19, "land_height": 3.0, "land_angle": 41.0, "width": 3.5},
 	{"k": "run", "len": 12.0},
 	{"k": "wood_berm", "name": "Wall of Wood", "radius": 15.0, "turn": -70.0, "bank": 55.0, "width": 4.5},
 	{"k": "run", "len": 14.0},
-	{"k": "drop", "name": "Sky Deck", "height": 4.5, "length": 5.0, "gap": 3.0, "land_height": 2.4, "land_angle": 36.0, "width": 3.0},
+	{"k": "drop", "name": "Sky Deck", "height": 4.5, "length": 5.0, "gap": 7.0, "land_height": 2.4, "land_angle": 36.0, "width": 3.0},
 	{"k": "run", "len": 14.0},
 	{"k": "wood_berm", "name": "Timber Turn", "radius": 15.0, "turn": 35.0, "bank": 50.0, "width": 4.5},
 	{"k": "run", "len": 24.0},
@@ -166,7 +166,7 @@ func ride(m: BuilderMap) -> Dictionary:
 
 
 ## Where a jump's touchdown fell on its landing: metres past the knuckle (NAN if none).
-func past_for(r: Dictionary, id: int) -> Dictionary:
+func past_for(r: Dictionary, id: int, gap := 30.0) -> Dictionary:
 	if not r["nodes"].has(id):
 		return {}
 	var lands: Array = r["nodes"][id]["landings"]
@@ -179,7 +179,8 @@ func past_for(r: Dictionary, id: int) -> Dictionary:
 		var d: Vector3 = Vector3(td["pos"]) - Vector3(L["knuckle"])
 		d.y = 0.0
 		var past := d.dot(fl)
-		if past > -14.0 and past < float(L["end"]) + 40.0 and (d - fl * past).length() < 5.0:
+		# only touchdowns after the lip (the lip is `gap` before the knuckle)
+		if past > -gap + 0.3 and past < float(L["end"]) + 40.0 and (d - fl * past).length() < 5.0:
 			return {"past": past, "kind": td["kind"], "kmh": td["lip_speed"]}
 	return {}
 
@@ -217,7 +218,7 @@ func _run() -> void:
 			var m := layout()
 			var r := await ride(m)
 			print("   ride: %s  lips %s  landings %s" % [r["status"], r["lips"].map(func(x): return roundi(x["kmh"])), r["td"].filter(func(x): return x["lip_speed"] > 0.0).map(func(x): return x["kind"][0])])
-			var p := past_for(r, int(e["id"]))
+			var p := past_for(r, int(e["id"]), float(e["gap"]))
 			if p.is_empty():
 				print("%-12s gap %.2f: no touchdown on its landing (%s; %s)" % [e["name"], e["gap"], r["status"],
 					r["td"].map(func(x): return "%s %s" % [x["kind"], Vector3(x["pos"]).snapped(Vector3.ONE * 0.1)])])
