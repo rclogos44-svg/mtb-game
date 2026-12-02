@@ -21,6 +21,7 @@ var ghost: BuilderGhost
 var fly: BuilderCamera
 var undo := BuilderUndo.new()
 var is_open := false
+var as_level := false             ## opened as a level to ride (Slopestyle): not saved unless you edit it
 var mode := "build"
 var tool := "select"              ## select, sculpt, path, piece, marker
 var brush := {"tool": "raise", "size": 6.0, "strength": 0.5, "kind": 1}
@@ -59,6 +60,7 @@ func open(m: BuilderMap) -> void:
 		close()
 	map = m
 	is_open = true
+	as_level = false
 	visible = true
 	undo.clear()
 	for c in get_children():
@@ -116,7 +118,8 @@ func open(m: BuilderMap) -> void:
 func close() -> void:
 	if not is_open:
 		return
-	save()
+	if not as_level:
+		save()
 	ghost.stop()
 	set_mode("ride")
 	is_open = false
@@ -132,7 +135,7 @@ func close() -> void:
 
 
 func _process(delta: float) -> void:
-	if not is_open:
+	if not is_open or as_level:
 		return
 	_autosave_t += delta / maxf(Engine.time_scale, 1e-3)
 	if _autosave_t >= autosave_every:
@@ -154,6 +157,7 @@ func set_mode(m: String) -> void:
 			n.visible = m == "build"
 	var bike: Bike = main.bike if main else null
 	if m == "build":
+		as_level = false          # editing it makes it your own map
 		if bike:
 			bike.freeze = true
 			bike.visible = false
@@ -176,7 +180,7 @@ func set_mode(m: String) -> void:
 			bike.collision_layer = 1
 			bike.set_physics_process(true)
 		_rig(true)
-		if is_open and m == "ride":
+		if is_open and m == "ride" and not as_level:
 			save()
 			if not teleport_to_marker(last_marker) and not teleport_to_marker(active_marker):
 				if not map.markers.is_empty():
@@ -732,6 +736,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			_handled()
 			return
 		if mode == "ride":
+			if as_level and k != KEY_R:
+				return                # area keys belong to the game here
 			if k >= KEY_1 and k <= KEY_9:
 				teleport_to_marker(k - KEY_0)
 				_handled()

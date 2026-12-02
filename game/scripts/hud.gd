@@ -48,7 +48,7 @@ func _ready() -> void:
 		vb.add_child(row)
 		bars[k] = pb
 	help = Label.new()
-	help.text = "W pedal   S brake   A/D or Left/Right steer (spin in the air)   Down: wheelie / backflip   Up: frontflip   Space hop\nR reset   B map builder   1 baseplate   2 trail   3 big line   4 Alpine Ridge   5/6/7 dirt jumps pro/mid/flow   C camera   T slow-mo   right-drag look   wheel zoom"
+	help.text = "W pedal   S brake   A/D or Left/Right steer (spin in the air)   Down: wheelie / backflip   Up: frontflip   Space hop\nR reset   B map builder   1 baseplate   2 trail   3 big line   4 Alpine Ridge   5/6/7 dirt jumps pro/mid/flow   8 slopestyle   C camera   T slow-mo   right-drag look   wheel zoom"
 	help.add_theme_font_size_override("font_size", 13)
 	help.modulate = Color(1, 1, 1, 0.8)
 	help.anchor_top = 1.0

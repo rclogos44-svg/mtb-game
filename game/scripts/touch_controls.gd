@@ -23,7 +23,7 @@ func _ready() -> void:
 	_add("pedal", "pedal", 128.0, "circle", "PEDAL", true)
 	_add("brake", "brake", 98.0, "circle", "BRAKE", true)
 	_add("hop", "hop", 98.0, "circle", "HOP", true)
-	for b in [["cam", "camera", "CAM"], ["dj", "goto_dj", "DJ PARK"], ["alpine", "goto_alpine", "ALPINE"], ["park", "goto_park", "BIG LINE"], ["trail", "goto_trail", "TRAIL"], ["base", "goto_base", "BASE"], ["reset", "reset", "RESET"]]:
+	for b in [["cam", "camera", "CAM"], ["slope", "goto_slope", "SLOPE"], ["dj", "goto_dj", "DJ PARK"], ["alpine", "goto_alpine", "ALPINE"], ["park", "goto_park", "BIG LINE"], ["trail", "goto_trail", "TRAIL"], ["base", "goto_base", "BASE"], ["reset", "reset", "RESET"]]:
 		_add(b[0], b[1], 0.0, "pill", b[2], false)
 	get_viewport().size_changed.connect(_layout)
 	_layout()
@@ -44,8 +44,8 @@ func _layout() -> void:
 	_place("brake", Vector2(w - MARGIN - 400.0, h - MARGIN - 105.0))
 	_place("hop", Vector2(w - MARGIN - 175.0, h - MARGIN - 420.0))
 	var x := w - MARGIN - 85.0
-	var gap := clampf((w - 2.0 * MARGIN - 420.0) / 6.0, 128.0, 170.0)
-	for n in ["reset", "base", "trail", "park", "alpine", "dj", "cam"]:
+	var gap := clampf((w - 2.0 * MARGIN - 420.0) / 7.0, 112.0, 170.0)
+	for n in ["reset", "base", "trail", "park", "alpine", "dj", "slope", "cam"]:
 		_place(n, Vector2(x, MARGIN + 40.0))
 		x -= gap
 

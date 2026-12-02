@@ -7,29 +7,29 @@ extends SceneTree
 
 const OUT := "res://assets/builder_maps/slopestyle.json"
 const SLOPE := 0.15
-const SIZE := Vector2(200, 300)
+const SIZE := Vector2(200, 420)
 
 ## The line, top to bottom. Gaps are what the tuner moves.
 var line: Array = [
 	{"k": "tower", "height": 9.0, "width": 3.0},
 	{"k": "run", "len": 10.0},
-	{"k": "double", "name": "Opener", "height": 2.6, "angle": 42.0, "gap": 8.0, "land_height": 2.6, "land_angle": 40.0, "width": 3.5},
-	{"k": "run", "len": 8.0},
-	{"k": "double", "name": "Big Step", "height": 3.0, "angle": 43.0, "gap": 10.0, "land_height": 3.0, "land_angle": 41.0, "width": 3.5},
-	{"k": "run", "len": 8.0},
-	{"k": "drop", "name": "Timber Drop", "height": 3.5, "length": 4.0, "gap": 5.0, "land_height": 2.0, "land_angle": 36.0, "width": 3.0},
+	{"k": "double", "name": "Opener", "height": 2.6, "angle": 42.0, "gap": 19.5, "land_height": 2.6, "land_angle": 40.0, "width": 3.5},
 	{"k": "run", "len": 10.0},
-	{"k": "berm", "name": "Big Berm", "radius": 14.0, "turn": 55.0, "bank": 50.0, "width": 6.0},
-	{"k": "run", "len": 8.0},
-	{"k": "double", "name": "Canyon", "height": 3.0, "angle": 44.0, "gap": 10.0, "land_height": 3.0, "land_angle": 41.0, "width": 3.5},
+	{"k": "double", "name": "Big Step", "height": 3.0, "angle": 43.0, "gap": 19.5, "land_height": 3.0, "land_angle": 41.0, "width": 3.5},
 	{"k": "run", "len": 10.0},
-	{"k": "wood_berm", "name": "Wall of Wood", "radius": 13.0, "turn": -110.0, "bank": 55.0, "width": 4.5},
-	{"k": "run", "len": 8.0},
-	{"k": "drop", "name": "Sky Deck", "height": 4.5, "length": 5.0, "gap": 6.0, "land_height": 2.4, "land_angle": 36.0, "width": 3.0},
-	{"k": "run", "len": 10.0},
-	{"k": "wood_berm", "name": "Timber Turn", "radius": 14.0, "turn": 55.0, "bank": 50.0, "width": 4.5},
-	{"k": "run", "len": 8.0},
-	{"k": "double", "name": "The Big One", "height": 3.4, "angle": 45.0, "gap": 12.0, "land_height": 3.4, "land_angle": 42.0, "width": 4.0},
+	{"k": "drop", "name": "Timber Drop", "height": 3.5, "length": 4.0, "gap": 3.0, "land_height": 2.0, "land_angle": 36.0, "width": 3.0},
+	{"k": "run", "len": 14.0},
+	{"k": "berm", "name": "Big Berm", "radius": 15.0, "turn": 35.0, "bank": 50.0, "width": 6.0},
+	{"k": "run", "len": 22.0},
+	{"k": "double", "name": "Canyon", "height": 3.0, "angle": 44.0, "gap": 14.0, "land_height": 3.0, "land_angle": 41.0, "width": 3.5},
+	{"k": "run", "len": 12.0},
+	{"k": "wood_berm", "name": "Wall of Wood", "radius": 15.0, "turn": -70.0, "bank": 55.0, "width": 4.5},
+	{"k": "run", "len": 14.0},
+	{"k": "drop", "name": "Sky Deck", "height": 4.5, "length": 5.0, "gap": 3.0, "land_height": 2.4, "land_angle": 36.0, "width": 3.0},
+	{"k": "run", "len": 14.0},
+	{"k": "wood_berm", "name": "Timber Turn", "radius": 15.0, "turn": 35.0, "bank": 50.0, "width": 4.5},
+	{"k": "run", "len": 24.0},
+	{"k": "double", "name": "The Big One", "height": 3.4, "angle": 45.0, "gap": 16.0, "land_height": 3.4, "land_angle": 42.0, "width": 4.0},
 	{"k": "run", "len": 12.0},
 	{"k": "finish"},
 ]
@@ -184,11 +184,12 @@ func past_for(r: Dictionary, id: int) -> Dictionary:
 	return {}
 
 
+## Aim about 3 m past the knuckle: on the steep straight, clear of the roll-over.
 func target_for(e: Dictionary) -> float:
 	var p := PieceProfiles.landing(e["land_height"], e["land_angle"])
 	var u1 := p[10].x
 	var ua := p[11].x
-	return u1 + 0.4 * (ua - u1)
+	return clampf(3.0, u1 + 0.8, maxf(ua - 0.5, u1 + 0.8))
 
 
 func _run() -> void:
@@ -215,6 +216,7 @@ func _run() -> void:
 		for it in 10:
 			var m := layout()
 			var r := await ride(m)
+			print("   ride: %s  lips %s  landings %s" % [r["status"], r["lips"].map(func(x): return roundi(x["kmh"])), r["td"].filter(func(x): return x["lip_speed"] > 0.0).map(func(x): return x["kind"][0])])
 			var p := past_for(r, int(e["id"]))
 			if p.is_empty():
 				print("%-12s gap %.2f: no touchdown on its landing (%s; %s)" % [e["name"], e["gap"], r["status"],
@@ -222,7 +224,8 @@ func _run() -> void:
 				break
 			var err: float = p["past"] - target
 			print("%-12s gap %5.2f  lands %5.2f m past the knuckle (target %.2f)  %s  lip %.0f km/h" % [e["name"], e["gap"], p["past"], target, p["kind"], p["kmh"]])
-			if absf(err) < 0.35:
+			var pl := PieceProfiles.landing(e["land_height"], e["land_angle"])
+			if p["kind"] == "clean" and p["past"] > pl[10].x + 0.3 and p["past"] < pl[11].x - 0.2:
 				break
 			e["gap"] = clampf(e["gap"] + err * 0.9, 1.0, 22.0)
 	var mf := layout()

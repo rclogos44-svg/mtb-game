@@ -26,6 +26,7 @@ var _ghost_label: Label
 var _marker_pick: OptionButton
 var _status: Label
 var _ride_bar: PanelContainer
+var _ride_text: Label
 var _map_list: ItemList
 var _rename: LineEdit
 var _toast: Label
@@ -420,7 +421,8 @@ func _update_status() -> void:
 
 func _build_ride_bar() -> void:
 	var h := HBoxContainer.new()
-	h.add_child(_label("Riding your map  ·  1-9 spawn markers  ·  R last marker  ·  ", 14))
+	_ride_text = _label("", 14)
+	h.add_child(_ride_text)
 	h.add_child(_button("Build  (Tab)", func(): builder.set_mode("build")))
 	_ride_bar = _wrap(h, 0.45)
 	_ride_bar.anchor_left = 0.5
@@ -437,7 +439,9 @@ func _on_mode() -> void:
 	for c in get_children():
 		if c is Control:
 			(c as Control).visible = build
-	_ride_bar.visible = builder.is_open and builder.mode == "ride"
+	_ride_bar.visible = builder.is_open and builder.mode == "ride" and not Main.is_touch()
+	_ride_text.text = ("%s  ·  R back to the top  ·  Tab: edit your own copy  ·  " % builder.map.name) if builder.as_level \
+		else "Riding your map  ·  1-9 spawn markers  ·  R last marker  ·  "
 	_toast.visible = true
 	if build:
 		_set_tool(builder.tool)

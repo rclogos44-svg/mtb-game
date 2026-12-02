@@ -61,8 +61,19 @@ func _unhandled_input(e: InputEvent) -> void:
 		builder.ui.show_maps()
 		get_viewport().set_input_as_handled()
 		return
+	if e.is_action_pressed("goto_slope"):
+		open_slopestyle()
+		get_viewport().set_input_as_handled()
+		return
 	if builder and builder.is_open:
-		return            # inside the builder, number keys mean spawn markers
+		if not builder.as_level:
+			return        # inside the builder, number keys mean spawn markers
+		for a in ["goto_trail", "goto_park", "goto_dj", "goto_dj_mid", "goto_dj_flow", "goto_alpine", "goto_base"]:
+			if e.is_action_pressed(a):
+				builder.close()   # leaving the slopestyle for another area
+				break
+		if builder.is_open:
+			return
 	if e.is_action_pressed("goto_trail"):
 		bike.reset_bike(Trail.start_xform())
 	elif e.is_action_pressed("goto_park"):
@@ -96,6 +107,22 @@ func get_builder() -> Builder:
 		builder.main = self
 		add_child(builder)
 	return builder
+
+
+## The Slopestyle (8): a map made with the builder, ridden as a level. Press
+## Tab there to edit your own copy of it.
+func open_slopestyle() -> void:
+	var b := get_builder()
+	if b.is_open and b.as_level:
+		b.teleport_to_marker(1)
+		return
+	var m := BuilderStorage.from_text(FileAccess.get_file_as_string("res://assets/builder_maps/slopestyle.json"))
+	if m == null:
+		return
+	b.open(m)
+	b.as_level = true
+	b.set_mode("ride")
+	b.teleport_to_marker(1)
 
 
 func open_builder(m: BuilderMap = null) -> void:
@@ -168,7 +195,7 @@ func _bind_inputs() -> void:
 		"hop": [KEY_SPACE], "reset": [KEY_R], "camera": [KEY_C], "slowmo": [KEY_T],
 		"goto_trail": [KEY_2, KEY_G], "goto_base": [KEY_1],
 		"goto_park": [KEY_3, KEY_P], "goto_alpine": [KEY_4], "goto_dj": [KEY_5], "goto_dj_mid": [KEY_6], "goto_dj_flow": [KEY_7],
-		"builder": [KEY_B],
+		"builder": [KEY_B], "goto_slope": [KEY_8],
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
