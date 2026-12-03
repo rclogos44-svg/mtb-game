@@ -107,7 +107,8 @@
           "launch_meas": [
             38.2,
             48.7
-          ]
+          ],
+          "land_shift": 1.97
         },
         {
           "t": "flat",

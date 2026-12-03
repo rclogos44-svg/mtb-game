@@ -18,12 +18,13 @@ BPY = "/opt/tools/bpyenv/bin/python"
 DESIGN = ROOT / "art/maps/dj_park.json"
 SKIP = {"H1"}            # the hip: you have to steer it in the air, which this straight-line rider doesn't
 AIM = 3.0                # metres past the knuckle: on the landing's straight
-OK = (0.5, 6.0)      # on the landing: from the roll-over to well down the slope, never cased
+OK = (1.5, 6.0)      # on the landing's slope (landing on the knuckle kills the speed for the next jump)
 
 
 def measure(line):
+    env = {"LINE": line, "PATH": "/usr/bin:/bin", "HOME": "/root", "STEER": "1"}
     out = subprocess.run([GODOT, "--headless", "--path", "game", "--fixed-fps", "120", "-s", "tests/dj_measure.gd"],
-                         cwd=ROOT, env={"LINE": line, "PATH": "/usr/bin:/bin", "HOME": "/root"}, capture_output=True, text=True, timeout=600)
+                         cwd=ROOT, env=env, capture_output=True, text=True, timeout=600)
     for l in out.stdout.splitlines():
         if l.startswith("MEASURE "):
             return json.loads(l[8:])
@@ -43,6 +44,9 @@ def feature(d, jid):
     return None
 
 
+LINES = ("pro", "mid", "flow")
+
+
 def main():
     rounds = int(sys.argv[1]) if len(sys.argv) > 1 else 20
     last = {}
@@ -50,7 +54,7 @@ def main():
         d = json.loads(DESIGN.read_text())
         changed = False
         report = []
-        for line in ("pro", "mid", "flow"):
+        for line in LINES:
             res = measure(line)
             report.append(line + ": " + ", ".join(
                 f"{j['id']} {j['past']:+.1f}m@{j['kmh']:.0f}" if "past" in j else f"{j['id']} {'BAIL ' + j['bail'] if 'bail' in j else 'MISSING'}"

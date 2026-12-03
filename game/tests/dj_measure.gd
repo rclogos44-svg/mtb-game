@@ -21,6 +21,8 @@ func _run(main):
 	var bike: Bike = main.bike
 	m = main.get_dj()
 	lips = m.route(line)["lips"]
+	var route_pts: Array = m.route(line).get("pts", [])
+	var steer := OS.get_environment("STEER") != ""
 	bike.autopilot = func(_b, _t): return {"brake": 1.0}
 	bike.reset_bike(m.line_start_xform(line))
 	for i in 3: await physics_frame
@@ -29,8 +31,26 @@ func _run(main):
 	var air_t := 0.0
 	var takeoff := Vector3.ZERO
 	var out := []
+	var idx := [0]
 	bike.autopilot = func(b: Bike, _t):
 		var c := {"pedal": 1.0}
+		if steer and route_pts.size() > 2:
+			# follow the line like a rider: aim a few metres ahead, also in the air (a hip is turned in the air)
+			var pos := b.global_position
+			var best: int = idx[0]
+			var bd := INF
+			for q in range(maxi(idx[0] - 3, 0), mini(idx[0] + 40, route_pts.size())):
+				var a: Array = route_pts[q]
+				var gp := m.to_global(Vector3(float(a[0]), float(a[1]), float(a[2])))
+				var dd := Vector2(gp.x - pos.x, gp.z - pos.z).length()
+				if dd < bd:
+					bd = dd
+					best = q
+			idx[0] = best
+			var ta: Array = route_pts[mini(best + 6, route_pts.size() - 1)]
+			var tgt := m.to_global(Vector3(float(ta[0]), float(ta[1]), float(ta[2])))
+			var lt := b.global_transform.basis.inverse() * (tgt - pos)
+			c["steer"] = clampf(atan2(-lt.x, -lt.z) * 2.2, -1.0, 1.0)
 		if k < lips.size():
 			var L: Dictionary = lips[k]
 			var lp := m.to_global(Vector3(float(L["lx"]), 0, float(L["lz"])))
