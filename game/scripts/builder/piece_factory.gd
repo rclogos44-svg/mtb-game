@@ -219,8 +219,13 @@ static func berm_sections(radius: float, turn: float, bank: float, height: float
 	var rt: float = sh["rt"]
 	var face_w: float = sh["width"]
 	var d: float = sh["line"]
-	var wing := clampf(radius * 0.45, 3.0, 8.0)          # wall grows in over this before / dies out after
-	var full_in := clampf(span * 0.12, 0.0, 0.25)        # and reaches full height early in the turn
+	var wing := clampf(radius * 0.45, 3.0, 8.0)          # the wall builds up over this before the turn
+	var arc_len := span * radius
+	var full := minf(5.0, arc_len * 0.4)                  # and is full height this far into it
+	# one smooth rise from the start of the approach to `full`, and the same
+	# fall at the exit: never a step a rider could launch off
+	var height_at := func(u: float) -> float:
+		return smoothstep(-wing, full, u) * smoothstep(arc_len + wing, arc_len - full, u)
 	var face := func(f: float) -> PackedVector2Array:
 		var pts := PackedVector2Array()
 		if not wood:
@@ -237,26 +242,21 @@ static func berm_sections(radius: float, turn: float, bank: float, height: float
 	var secs: Array = []
 	var out0 := Vector3(-sgn, 0, 0)
 	# approach: straight along the entry, the wall growing in
-	for k in range(6, 0, -1):
-		var s := wing * k / 6.0
-		var f := 0.65 * smoothstep(wing, 0.0, s)
-		secs.append({"c": Vector3(0, 0, -s) + out0 * -d, "r": out0, "pts": face.call(maxf(f, 0.01))})
-	var n := maxi(8, int(span / deg_to_rad(5.0)))
+	for k in range(8, 0, -1):
+		var s := wing * k / 8.0
+		secs.append({"c": Vector3(0, 0, -s) + out0 * -d, "r": out0, "pts": face.call(maxf(height_at.call(-s), 0.01))})
+	var n := maxi(10, int(span / deg_to_rad(4.0)))
 	for k in n + 1:
 		var a := span * k / n
-		var f := 1.0
-		if full_in > 0.0:
-			f = lerpf(0.65, 1.0, smoothstep(0.0, full_in, a) * smoothstep(0.0, full_in, span - a))
 		var out := Vector3(-sgn * cos(a), 0, sin(a))
-		secs.append({"c": c + out * (radius - d), "r": out, "pts": face.call(f)})
+		secs.append({"c": c + out * (radius - d), "r": out, "pts": face.call(maxf(height_at.call(a * radius), 0.01))})
 	# exit: straight on along the exit tangent, the wall dying out
 	var out1 := Vector3(-sgn * cos(span), 0, sin(span))
 	var exit_dir := Vector3(sgn * sin(span), 0, cos(span))
 	var end := c + out1 * (radius - d)
-	for k in range(1, 7):
-		var s := wing * k / 6.0
-		var f := 0.65 * smoothstep(wing, 0.0, s)
-		secs.append({"c": end + exit_dir * s, "r": out1, "pts": face.call(maxf(f, 0.01))})
+	for k in range(1, 9):
+		var s := wing * k / 8.0
+		secs.append({"c": end + exit_dir * s, "r": out1, "pts": face.call(maxf(height_at.call(arc_len + s), 0.01))})
 	return secs
 
 

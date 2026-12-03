@@ -16,12 +16,11 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
-func ride(type: String, turn: float, kmh: float) -> Dictionary:
+func ride(type: String, turn: float, kmh: float, R := 12.0, height := 2.0, pedal := 0.35) -> Dictionary:
 	var plot := Node3D.new()
 	plot.position = Vector3(0, 0, 4000)
 	root.add_child(plot)
 	var m := BuilderMap.new_plot(140.0, 160.0, 0.08)
-	var R := 12.0
 	var start := Vector2(50, 50)
 	var sgn := signf(turn)
 	var a1 := deg_to_rad(absf(turn))
@@ -36,7 +35,7 @@ func ride(type: String, turn: float, kmh: float) -> Dictionary:
 	var path := {"pts": pts, "width": 4.0, "bank": false, "max_bank": 0.0}
 	m.paths.append(path)
 	m.pieces.append({"type": type, "pos": Vector3(start.x, 0, start.y), "yaw": 0.0,
-		"params": {"radius": R, "turn": turn}, "id": m.next_id()})
+		"params": {"radius": R, "turn": turn, "height": height}, "id": m.next_id()})
 	var t := BuilderTerrain.new()
 	plot.add_child(t)
 	t.bind(m)
@@ -45,12 +44,19 @@ func ride(type: String, turn: float, kmh: float) -> Dictionary:
 	var g := BuilderGhost.new()
 	plot.add_child(g)
 	var from := Vector3(50, t.ground_at(50, 22) + 0.05, 22)
-	g.start(Transform3D(Basis(Vector3.UP, PI), from), path, [], [], kmh / 3.6, 0.35)
+	g.start(Transform3D(Basis(Vector3.UP, PI), from), path, [], [], kmh / 3.6, pedal)
 	var f := 0
+	var air := 0.0
+	var longest := 0.0
 	while g.running and f < 20000:
-		await process_frame
+		await physics_frame
 		f += 1
-	var out := {"status": g.status, "why": g.bike.bail_reason if g.bike else ""}
+		if f > 120 and g.bike and not (g.bike.rear.contact or g.bike.front.contact):   # after it has settled
+			air += 1.0 / 120.0
+			longest = maxf(longest, air)
+		else:
+			air = 0.0
+	var out := {"status": g.status, "why": g.bike.bail_reason if g.bike else "", "air": longest}
 	if g.bike:
 		var hv := g.bike.linear_velocity
 		var head := Vector2(hv.x, hv.z).normalized()
@@ -73,5 +79,12 @@ func _run() -> void:
 				check("%s turning %+d° at %d km/h comes out the right way" % [type, turn, kmh], ok,
 					"%s %s heading off %.0f° end off %.1f m out at %.0f km/h" % [r["status"], r["why"], float(r.get("heading_err", 999.0)),
 						float(r.get("off_end", 99.0)), float(r.get("kmh", 0.0))])
+	# a short, fast berm (like the slopestyle's): no launching off the wall as it builds or dies
+	for type in ["berm", "wood_berm"]:
+		for turn in [35.0, -35.0]:
+			var r := await ride(type, turn, 45.0, 15.0, 2.6, 1.0)
+			var ok: bool = r["status"] == "finished" and float(r.get("air", 99.0)) < 0.06
+			check("%s turning %+d° at 45 km/h stays on the ground" % [type, turn], ok,
+				"%s %s longest air %.2f s" % [r["status"], r["why"], float(r.get("air", 99.0))])
 	print("RESULT: %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
 	quit(1 if fails else 0)
