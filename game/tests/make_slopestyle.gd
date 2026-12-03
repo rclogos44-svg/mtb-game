@@ -17,11 +17,11 @@ var line: Array = [
 	{"k": "run", "len": 10.0},
 	{"k": "double", "name": "Big Step", "height": 3.0, "angle": 43.0, "gap": 19.5, "land_height": 3.0, "land_angle": 41.0, "width": 3.5},
 	{"k": "run", "len": 10.0},
-	{"k": "drop", "name": "Timber Drop", "height": 3.5, "length": 4.0, "gap": 11.71, "land_height": 1.8, "land_angle": 32.0, "width": 3.0},
+	{"k": "drop", "name": "Timber Drop", "fixed": true, "height": 3.5, "length": 4.0, "gap": 11.71, "land_height": 1.8, "land_angle": 32.0, "width": 3.0},
 	{"k": "run", "len": 14.0},
 	{"k": "double", "name": "Canyon", "height": 3.0, "angle": 44.0, "gap": 20.59, "land_height": 3.8, "land_angle": 41.0, "width": 3.5},
 	{"k": "run", "len": 12.0},
-	{"k": "drop", "name": "Sky Deck", "height": 4.5, "length": 5.0, "gap": 11.09, "land_height": 2.6, "land_angle": 33.0, "width": 3.0},
+	{"k": "drop", "name": "Sky Deck", "fixed": true, "height": 4.5, "length": 5.0, "gap": 11.09, "land_height": 2.6, "land_angle": 33.0, "width": 3.0},
 	{"k": "run", "len": 14.0},
 	{"k": "berm", "name": "Big Berm", "radius": 15.0, "turn": 35.0, "bank": 50.0, "height": 2.6, "width": 2.0},
 	{"k": "run", "len": 22.0},
@@ -244,8 +244,8 @@ func _run() -> void:
 		return
 	for i in line.size():
 		var e: Dictionary = line[i]
-		if not e["k"] in ["double", "drop"]:
-			continue
+		if not e["k"] in ["double", "drop"] or e.get("fixed", false):
+			continue         # "fixed": set by hand (each ride checked to land on the slope)
 		var target := target_for(e)
 		var win := window_for(e)
 		var lo := -1.0          # a gap known to land too far down (needs to be longer)
