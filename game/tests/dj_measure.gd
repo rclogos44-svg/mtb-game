@@ -49,14 +49,20 @@ func _run(main):
 		var air := not (bike.rear.contact or bike.front.contact)
 		var L: Dictionary = lips[k]
 		var lp := m.to_global(Vector3(float(L["lx"]), 0, float(L["lz"])))
+		if OS.get_environment("DBG") != "" and air != in_air:
+			print("  %s at %s  lip %s z %.1f  %.0f km/h" % ["takeoff" if air else "touchdown", m.to_local(bike.global_position).snapped(Vector3.ONE * 0.1), L["id"], float(L["lz"]), bike.linear_velocity.length() * 3.6])
 		if air and not in_air:
 			takeoff = bike.global_position
 			air_t = 0.0
 			kmh = bike.linear_velocity.length() * 3.6
 		if air:
 			air_t += 1.0 / 120.0
-		if in_air and not air and air_t > 0.25 and Vector2(takeoff.x - lp.x, takeoff.z - lp.z).length() < 3.0:
-			var kp := m.to_global(Vector3(float(L["knx"]), 0, float(L["knz"])))
+		var kp := m.to_global(Vector3(float(L["knx"]), 0, float(L["knz"])))
+		var lk := Vector3(kp.x - lp.x, 0, kp.z - lp.z)
+		var along := Vector3(takeoff.x - lp.x, 0, takeoff.z - lp.z).dot(lk.normalized())
+		# left from the lip, or anywhere between it and the knuckle (a step-down's deck edge)
+		var from_lip := Vector2(takeoff.x - lp.x, takeoff.z - lp.z).length() < 3.0 or (along > -1.0 and along < lk.length() + 3.0)
+		if in_air and not air and air_t > 0.2 and from_lip:
 			var w: Bike.Wheel = bike.rear if bike.rear.contact else bike.front
 			var hd := Vector3(kp.x - lp.x, 0, kp.z - lp.z).normalized()
 			var past := (w.point - kp).dot(hd)
