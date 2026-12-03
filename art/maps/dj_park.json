@@ -150,7 +150,8 @@
           "launch_meas": [
             41.0,
             45.6
-          ]
+          ],
+          "land_shift": 8.0
         },
         {
           "t": "flat",
