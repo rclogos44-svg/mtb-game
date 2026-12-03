@@ -21,7 +21,7 @@ var line: Array = [
 	{"k": "run", "len": 14.0},
 	{"k": "berm", "name": "Big Berm", "radius": 15.0, "turn": 35.0, "bank": 50.0, "height": 2.6, "width": 2.0},
 	{"k": "run", "len": 22.0},
-	{"k": "double", "name": "Canyon", "height": 3.0, "angle": 44.0, "gap": 16.34, "land_height": 3.0, "land_angle": 41.0, "width": 3.5},
+	{"k": "double", "name": "Canyon", "height": 3.0, "angle": 44.0, "gap": 16.34, "land_height": 3.8, "land_angle": 41.0, "width": 3.5},
 	{"k": "run", "len": 12.0},
 	{"k": "drop", "name": "Sky Deck", "height": 4.5, "length": 5.0, "gap": 2.77, "land_height": 3.0, "land_angle": 36.0, "width": 3.0},
 	{"k": "run", "len": 14.0},
@@ -29,7 +29,7 @@ var line: Array = [
 	{"k": "run", "len": 14.0},
 	{"k": "wood_berm", "name": "Timber Turn", "radius": 15.0, "turn": 35.0, "bank": 50.0, "height": 2.4, "width": 2.0},
 	{"k": "run", "len": 24.0},
-	{"k": "double", "name": "The Big One", "height": 3.4, "angle": 45.0, "gap": 15.32, "land_height": 3.4, "land_angle": 42.0, "width": 4.0},
+	{"k": "double", "name": "The Big One", "height": 3.4, "angle": 45.0, "gap": 15.32, "land_height": 4.2, "land_angle": 42.0, "width": 4.0},
 	{"k": "run", "len": 12.0},
 	{"k": "finish"},
 ]
