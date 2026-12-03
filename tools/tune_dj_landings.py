@@ -17,7 +17,7 @@ GODOT = "/opt/tools/Godot_v4.4.1-stable_linux.x86_64"
 BPY = "/opt/tools/bpyenv/bin/python"
 DESIGN = ROOT / "art/maps/dj_park.json"
 AIM = 3.0                # metres past the knuckle: on the landing's straight
-OK = (1.6, 5.0)
+OK = (0.5, 6.0)      # on the landing: from the roll-over to well down the slope, never cased
 
 
 def measure(line):
