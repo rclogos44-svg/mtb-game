@@ -54,25 +54,13 @@
     "len": 14.0
   },
   {
-    "bank": 50.0,
-    "k": "berm",
-    "name": "Big Berm",
-    "radius": 15.0,
-    "turn": 35.0,
-    "width": 4.5
-  },
-  {
-    "k": "run",
-    "len": 22.0
-  },
-  {
     "angle": 44.0,
-    "gap": 16.34,
+    "gap": 14.92387362957,
     "height": 3.0,
-    "id": 7,
+    "id": 6,
     "k": "double",
     "land_angle": 41.0,
-    "land_height": 3.0,
+    "land_height": 3.8,
     "name": "Canyon",
     "width": 3.5
   },
@@ -81,7 +69,20 @@
     "len": 12.0
   },
   {
-    "gap": 2.77186168190092,
+    "bank": 50.0,
+    "height": 2.6,
+    "k": "berm",
+    "name": "Big Berm",
+    "radius": 15.0,
+    "turn": 35.0,
+    "width": 2.0
+  },
+  {
+    "k": "run",
+    "len": 22.0
+  },
+  {
+    "gap": 4.30201832771301,
     "height": 4.5,
     "id": 9,
     "k": "drop",
@@ -96,12 +97,13 @@
     "len": 14.0
   },
   {
-    "bank": 52.0,
+    "bank": 50.0,
+    "height": 3.0,
     "k": "wood_berm",
     "name": "Wall of Wood",
     "radius": 20.0,
     "turn": -70.0,
-    "width": 4.0
+    "width": 2.0
   },
   {
     "k": "run",
@@ -109,11 +111,12 @@
   },
   {
     "bank": 50.0,
+    "height": 2.4,
     "k": "wood_berm",
     "name": "Timber Turn",
     "radius": 15.0,
     "turn": 35.0,
-    "width": 3.5
+    "width": 2.0
   },
   {
     "k": "run",
@@ -121,12 +124,12 @@
   },
   {
     "angle": 45.0,
-    "gap": 15.3220680713654,
+    "gap": 15.32,
     "height": 3.4,
     "id": 12,
     "k": "double",
     "land_angle": 42.0,
-    "land_height": 3.4,
+    "land_height": 4.2,
     "name": "The Big One",
     "width": 4.0
   },

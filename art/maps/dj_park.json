@@ -66,7 +66,7 @@
           "h": 2.4,
           "ang": 40,
           "v": 47,
-          "land_shift": 4.63
+          "land_shift": 6.53
         },
         {
           "t": "flat",
@@ -86,7 +86,8 @@
           "launch_meas": [
             31.8,
             50.5
-          ]
+          ],
+          "land_shift": -5.75
         },
         {
           "t": "flat",
@@ -229,7 +230,7 @@
             39.9,
             43.0
           ],
-          "land_shift": 2.48
+          "land_shift": 1.33
         },
         {
           "t": "flat",
@@ -241,7 +242,8 @@
           "name": "M3",
           "h": 1.9,
           "ang": 39,
-          "v": 35
+          "v": 35,
+          "land_shift": 2.41
         },
         {
           "t": "flat",
@@ -255,7 +257,8 @@
           "ang": 38,
           "up": 0.5,
           "deck": 5.0,
-          "v": 33
+          "v": 33,
+          "land_shift": 2.18
         },
         {
           "t": "stepdown",
@@ -319,7 +322,8 @@
           "name": "F2 table",
           "h": 1.1,
           "ang": 32,
-          "v": 33
+          "v": 33,
+          "land_shift": 3.13
         },
         {
           "t": "flat",
@@ -340,7 +344,7 @@
             29.2,
             38.7
           ],
-          "land_shift": 0.5
+          "land_shift": 1.84
         },
         {
           "t": "flat",
@@ -352,7 +356,8 @@
           "name": "F4 table",
           "h": 1.2,
           "ang": 33,
-          "v": 31
+          "v": 31,
+          "land_shift": 5.32
         },
         {
           "t": "flat",
