@@ -22,6 +22,7 @@ func _run() -> void:
 	await test_dirt_pieces()
 	await test_wood_pieces()
 	test_storage()
+	await test_real_berms()
 	print("RESULT: %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
 	quit(1 if fails else 0)
 
@@ -393,3 +394,60 @@ func test_storage() -> void:
 	BuilderStorage.delete(path)
 	check("delete removes it", BuilderStorage.list().size() == 1 and not FileAccess.file_exists(path))
 	BuilderStorage.delete(path2)
+
+
+# ------------------------------------------------------------------ berms shaped like real ones
+## Highest surface on a line across the berm (from the turn centre outwards).
+func across_top(n: Node3D, c: Vector3, out: Vector3, r0: float, r1: float) -> float:
+	var best := -INF
+	var r := r0
+	while r <= r1:
+		var p := c + out * r
+		var y := ray_down(n, p.x, p.z)
+		if not is_nan(y):
+			best = maxf(best, y)
+		r += 0.1
+	return best
+
+
+## Slope (degrees) of the surface across the berm at distance r from the centre.
+func face_slope(n: Node3D, c: Vector3, out: Vector3, r: float) -> float:
+	var p0 := c + out * (r - 0.1)
+	var p1 := c + out * (r + 0.1)
+	return rad_to_deg(atan((ray_down(n, p1.x, p1.z) - ray_down(n, p0.x, p0.z)) / 0.2))
+
+
+func test_real_berms() -> void:
+	var m := BuilderMap.new_plot(100.0, 150.0, 0.0)
+	for type in ["berm", "wood_berm"]:
+		var n := place(m, type, {"radius": 12.0, "turn": 90.0, "bank": 50.0, "height": 2.2}, Vector3(40, 0, 40))
+		await frames(2)
+		var c := Vector3(40 + 12.0, 0, 40)        # turn centre (turning towards +x)
+		var tops := []
+		for frac in [0.2, 0.5, 0.8]:
+			var a := deg_to_rad(90.0 * frac)
+			var out := Vector3(-cos(a), 0, sin(a))
+			tops.append(across_top(n, c, out, 9.0, 17.0))
+		check("%s: wall stays full height round the turn" % type, tops.all(func(t): return t > 2.2 * 0.9),
+			"tops %s" % str(tops.map(func(t): return snappedf(t, 0.01))))
+		# 2.5 m before the turn starts, along the approach: the wall is already growing
+		var pre := across_top(n, Vector3(40, 0, 40 - 2.5), Vector3(-1, 0, 0), -1.0, 6.0)
+		check("%s: wall grows in before the turn" % type, pre > 0.3, "%.2f m" % pre)
+		# concave face: shallow low down, steeper higher up
+		var a5 := deg_to_rad(47.0)          # between two of the mesh sections
+		var o5 := Vector3(-cos(a5), 0, sin(a5))
+		var low := face_slope(n, c, o5, 12.0)
+		var high := face_slope(n, c, o5, 12.4)       # near the top of the face
+		check("%s: face is concave (steeper higher up), %d° at the riding line" % [type, 50], high > low + 8.0 and absf(low - 50.0) < 4.0,
+			"%.0f° at the line, %.0f° higher" % [low, high])
+		n.free()
+	var w := place(m, "wood_berm", {"radius": 12.0, "turn": 90.0, "height": 2.2}, Vector3(40, 0, 40))
+	await frames(2)
+	var frame := w.find_child("Frame", true, false)
+	# behind the lip there's no solid mound: a ray just outside the wall reaches the ground
+	var a := deg_to_rad(45.0)
+	var outer := Vector3(52, 0, 40) + Vector3(-cos(a), 0, sin(a)) * 17.5
+	var behind := ray_hit(w, outer.x, outer.z)
+	check("wooden berm is a plank deck on an open timber frame", frame != null and frame.get_child_count() == 0 and (behind.is_empty() or Vector3(behind["position"]).y < 0.2),
+		"frame %s, behind %s" % [frame != null, behind.get("position", "nothing")])
+	w.free()

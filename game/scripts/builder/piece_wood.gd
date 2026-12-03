@@ -134,8 +134,9 @@ static func build(node: Node3D, piece: Dictionary, ground: Callable = Callable()
 			node.set_meta("surface_mid", Vector3(across.x * slant * 0.5, across.y * slant * 0.5, L * 0.5))
 		"wood_berm":
 			var R: float = P.call("radius")
-			var tris := PieceFactory.berm(R, P.call("turn"), P.call("bank"), P.call("width"))
-			w.solid(tris)
+			var secs := PieceFactory.berm_sections(R, P.call("turn"), P.call("bank"), P.call("height"), P.call("width"), true)
+			w.solid(PieceFactory.sweep(secs, false))
+			_berm_frame(w, secs)
 			var m := ShaderMaterial.new()
 			m.shader = load("res://scripts/builder/wood_planks.gdshader")
 			m.set_shader_parameter("centre", Vector3(R * (1.0 if P.call("turn") >= 0.0 else -1.0), 0, 0))
@@ -199,6 +200,32 @@ static func build(node: Node3D, piece: Dictionary, ground: Callable = Callable()
 				w.rail(Vector3(0, y, 0), Vector3(0, y, L))
 	w.finish(node)
 	return {"lips": lips, "landings": landings}
+
+
+## Timber frame under a wooden berm's deck: posts from the deck down to the
+## ground every ~2 m round the turn, a cap rail along the lip, and stringers.
+static func _berm_frame(w: _Wood, secs: Array) -> void:
+	var P := func(s: Dictionary, j: int) -> Vector3:
+		var q: Vector2 = s["pts"][j]
+		return s["c"] + s["r"] * q.x + Vector3.UP * q.y
+	var acc := 0.0
+	var last: Vector3 = P.call(secs[0], 0)
+	for i in secs.size():
+		var s: Dictionary = secs[i]
+		var m: int = s["pts"].size()
+		var here: Vector3 = P.call(s, 0)
+		acc += here.distance_to(last)
+		last = here
+		if i > 0:
+			var prev: Dictionary = secs[i - 1]
+			w.beam(P.call(prev, m - 1) + Vector3(0, -0.06, 0), P.call(s, m - 1) + Vector3(0, -0.06, 0), Vector2(0.09, 0.12))
+			w.beam(P.call(prev, m / 2) - Vector3(0, PLANK + 0.08, 0), P.call(s, m / 2) - Vector3(0, PLANK + 0.08, 0), Vector2(0.07, 0.14))
+		if acc >= 2.0 or i == 0 or i == secs.size() - 1:
+			acc = 0.0
+			for j in [m / 2, m - 1]:
+				var top: Vector3 = P.call(s, j)
+				if top.y > 0.25:
+					w.post(top - Vector3(0, PLANK, 0) - s["r"] * 0.05, -0.3, 0.1)
 
 
 ## Profile (u, y) -> local points along +z, resampled every `step` m.
@@ -377,18 +404,23 @@ class _Wood:
 			kits.append([m, xf])
 
 	func finish(node: Node3D) -> void:
-		for pair in [[planks, PieceWood.wood_mat()], [frame, PieceWood.beam_mat()], [solids, solid_mat if solid_mat else PieceWood.wood_mat()]]:
-			var tris: PackedVector3Array = pair[0]
+		var parts := [["Planks", planks, PieceWood.wood_mat(), false], ["Frame", frame, PieceWood.beam_mat(), false],
+			["Deck", solids, solid_mat if solid_mat else PieceWood.wood_mat(), true]]
+		for part in parts:
+			var tris: PackedVector3Array = part[1]
 			if tris.is_empty():
 				continue
 			var st := SurfaceTool.new()
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)
 			for v in tris:
 				st.add_vertex(v)
+			if part[3]:
+				st.index()             # curved deck: shared vertices, smooth shading
 			st.generate_normals()
 			var mi := MeshInstance3D.new()
 			mi.mesh = st.commit()
-			mi.material_override = pair[1]
+			mi.material_override = part[2]
+			mi.name = part[0]
 			node.add_child(mi)
 		for k in kits:
 			var mi := MeshInstance3D.new()

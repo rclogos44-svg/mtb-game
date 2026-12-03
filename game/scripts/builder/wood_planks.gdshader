@@ -21,7 +21,8 @@ void fragment() {
 	float id = floor(s);
 	float f = fract(s);
 	float shade = 0.82 + 0.26 * hash(id);
-	float grain = 0.93 + 0.07 * sin(length(d) * 23.0 + hash(id) * 6.0);
+	// grain runs along each board (up the face), faint
+	float grain = 0.96 + 0.04 * sin(length(d) * 61.0 + hash(id) * 40.0) * sin(f * 9.0 + hash(id + 3.0) * 6.0);
 	vec3 col = wood * shade * grain;
 	col = mix(col, seam, smoothstep(0.9, 0.97, f));
 	ALBEDO = col;

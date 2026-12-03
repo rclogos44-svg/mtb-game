@@ -117,7 +117,7 @@ static func build(piece: Dictionary, map: BuilderMap, height: Callable = Callabl
 			var p := PieceProfiles.rollers(int(round(P.call("count"))), P.call("length"), P.call("height"))
 			tris = extrude(p, P.call("width"))
 		"berm":
-			tris = berm(P.call("radius"), P.call("turn"), P.call("bank"), P.call("width"))
+			tris = berm(P.call("radius"), P.call("turn"), P.call("bank"), P.call("height"), P.call("width"))
 		_:
 			if not PieceCatalog.TYPES.has(type):
 				return node
@@ -129,7 +129,7 @@ static func build(piece: Dictionary, map: BuilderMap, height: Callable = Callabl
 			lips = r["lips"]
 			landings = r["landings"]
 	if not tris.is_empty():
-		_finish(node, tris, dirt_material())
+		_finish(node, tris, dirt_material(), type == "berm")
 	var xf := node.transform
 	for k in ["surface_mid", "spawn_hint", "high_end", "exit"]:
 		if node.has_meta(k):
@@ -188,40 +188,85 @@ static func extrude(p: PackedVector2Array, w: float, left := 1.0, right := 1.0) 
 
 ## A banked turn: riding line on a circle of `radius` through the origin,
 ## heading +z at the start, turning `turn` degrees (+ towards +x).
-static func berm(radius: float, turn: float, bank: float, tw: float) -> PackedVector3Array:
+## Berms, shaped like real built ones (see the game brain's berm study):
+## - the face is concave like a small quarter pipe: flat where it meets the
+##   trail, `bank` degrees at the riding line (radius `radius`), steepening to
+##   about 75° at the top of a wall `height` high, so the faster you go the
+##   higher (and steeper) you ride;
+## - the wall builds up on the approach before the turn (camber from the
+##   outset), stays full height round the whole turn, then dies out after it;
+## - the trail tread (`apron` wide) runs flat on the inside;
+## - dirt berms have an earth bank behind; wooden ones are a plank deck on an
+##   open frame (berm_sections(..., wood = true) leaves the back off).
+## Riding line on a circle of `radius` through the origin, heading +z at the
+## start, turning `turn` degrees (+ towards +x).
+const BERM_TOP_ANGLE := 75.0
+const BERM_STEPS := 14
+
+
+static func berm_shape(bank: float, height: float) -> Dictionary:
+	var top := deg_to_rad(BERM_TOP_ANGLE)
+	var rt := height / (1.0 - cos(top))                  # transition radius
+	var line := deg_to_rad(clampf(bank, 15.0, BERM_TOP_ANGLE - 5.0))
+	return {"rt": rt, "top": top, "width": rt * sin(top), "line": rt * sin(line), "line_y": rt * (1.0 - cos(line))}
+
+
+static func berm_sections(radius: float, turn: float, bank: float, height: float, apron: float, wood := false) -> Array:
 	var sgn := 1.0 if turn >= 0.0 else -1.0
 	var span := deg_to_rad(absf(turn))
 	var c := Vector3(radius * sgn, 0, 0)
-	var tb := tan(deg_to_rad(bank))
-	# the riding line (radius `radius`) runs low on the bank, 0.6 m in from
-	# its foot; the wall rises above it. The bank fades in and out over half
-	# the turn each way, so it never kicks you up on the way in or out.
-	var ease := 0.4
-	var fade := span * 0.5
-	var prof := PackedVector2Array()
-	for i in 13:
-		var rr := tw * i / 12.0
-		prof.append(Vector2(rr, tb * (rr * rr / (2.0 * ease) if rr < ease else rr - ease * 0.5)))
-	var ytop := prof[-1].y
-	prof.append(Vector2(tw + 0.4, ytop))
-	var n := maxi(8, int(span / deg_to_rad(5.0)))
+	var sh := berm_shape(bank, height)
+	var rt: float = sh["rt"]
+	var face_w: float = sh["width"]
+	var d: float = sh["line"]
+	var wing := clampf(radius * 0.45, 3.0, 8.0)          # wall grows in over this before / dies out after
+	var full_in := clampf(span * 0.12, 0.0, 0.25)        # and reaches full height early in the turn
+	var face := func(f: float) -> PackedVector2Array:
+		var pts := PackedVector2Array()
+		if not wood:
+			pts.append(Vector2(-apron - SKIRT, -SKIRT))
+		pts.append(Vector2(-apron, 0.0))
+		pts.append(Vector2(0.0, 0.0))
+		for i in range(1, BERM_STEPS + 1):
+			var th: float = sh["top"] * i / BERM_STEPS
+			pts.append(Vector2(rt * sin(th), rt * (1.0 - cos(th)) * f))
+		pts.append(Vector2(face_w + 0.3, height * f))     # rounded-off lip
+		if not wood:
+			pts.append(Vector2(face_w + 0.3 + height * f / tan(deg_to_rad(38.0)) + SKIRT, -SKIRT))   # earth bank behind
+		return pts
 	var secs: Array = []
+	var out0 := Vector3(-sgn, 0, 0)
+	# approach: straight along the entry, the wall growing in
+	for k in range(6, 0, -1):
+		var s := wing * k / 6.0
+		var f := 0.65 * smoothstep(wing, 0.0, s)
+		secs.append({"c": Vector3(0, 0, -s) + out0 * -d, "r": out0, "pts": face.call(maxf(f, 0.01))})
+	var n := maxi(8, int(span / deg_to_rad(5.0)))
 	for k in n + 1:
 		var a := span * k / n
-		var f := smoothstep(0.0, fade, a) * smoothstep(0.0, fade, span - a)
-		f = maxf(f, 0.02)
+		var f := 1.0
+		if full_in > 0.0:
+			f = lerpf(0.65, 1.0, smoothstep(0.0, full_in, a) * smoothstep(0.0, full_in, span - a))
 		var out := Vector3(-sgn * cos(a), 0, sin(a))
-		var pts := PackedVector2Array([Vector2(-SKIRT, -SKIRT)])
-		for q in prof:
-			pts.append(Vector2(q.x, q.y * f))
-		pts.append(Vector2(tw + 0.4 + ytop * f * SIDE + SKIRT, -SKIRT))
-		secs.append({"c": c + out * (radius - 0.6), "r": out, "pts": pts})
-	return sweep(secs)
+		secs.append({"c": c + out * (radius - d), "r": out, "pts": face.call(f)})
+	# exit: straight on along the exit tangent, the wall dying out
+	var out1 := Vector3(-sgn * cos(span), 0, sin(span))
+	var exit_dir := Vector3(sgn * sin(span), 0, cos(span))
+	var end := c + out1 * (radius - d)
+	for k in range(1, 7):
+		var s := wing * k / 6.0
+		var f := 0.65 * smoothstep(wing, 0.0, s)
+		secs.append({"c": end + exit_dir * s, "r": out1, "pts": face.call(maxf(f, 0.01))})
+	return secs
+
+
+static func berm(radius: float, turn: float, bank: float, height: float, apron: float) -> PackedVector3Array:
+	return sweep(berm_sections(radius, turn, bank, height, apron))
 
 
 ## Skin a run of cross-sections (each: centre c, across-vector r, points
 ## (o, y) with point = c + r*o + UP*y, the same count in each) and cap the ends.
-static func sweep(secs: Array) -> PackedVector3Array:
+static func sweep(secs: Array, caps := true) -> PackedVector3Array:
 	var tris := PackedVector3Array()
 	if secs.size() < 2:
 		return tris
@@ -246,7 +291,7 @@ static func sweep(secs: Array) -> PackedVector3Array:
 				tris.append_array([a, c, b, a, d, c])
 			else:
 				tris.append_array([a, b, c, a, c, d])
-	for e in [0, secs.size() - 1]:
+	for e in ([0, secs.size() - 1] if caps else []):
 		var s: Dictionary = secs[e]
 		var poly: PackedVector2Array = s["pts"]
 		var idx := Geometry2D.triangulate_polygon(poly)
@@ -264,13 +309,15 @@ static func sweep(secs: Array) -> PackedVector3Array:
 	return tris
 
 
-static func _finish(node: Node3D, tris: PackedVector3Array, mat: Material) -> void:
+static func _finish(node: Node3D, tris: PackedVector3Array, mat: Material, smooth := false) -> void:
 	if tris.is_empty():
 		return
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for v in tris:
 		st.add_vertex(v)
+	if smooth:
+		st.index()                 # curved surfaces (berms): smooth shading
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.name = "Mesh"
