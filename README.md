@@ -300,18 +300,21 @@ Press **8** (on a phone, tap SLOPE) for the slopestyle course: one line down a
 
 | Feature | What it is |
 |---|---|
-| Opener | double, 2.6 m lip at 42°, 19.5 m gap (about 51 km/h at the lip) |
-| Big Step | double, 3.0 m lip at 43°, 19.5 m gap |
-| Timber Drop | 3.5 m wooden drop deck |
-| Canyon | double, 3.0 m lip at 44°, 20.6 m gap (about 54 km/h) |
-| Sky Deck | 4.5 m wooden drop deck |
+| Opener | double, 2.6 m lip at 42°, 17.3 m gap, 4.0 m landing (about 51 km/h at the lip) |
+| Big Step | double, 3.0 m lip at 43°, 19.5 m gap, 4.4 m landing; the hill steepens before it (about 55 km/h) |
+| Timber Drop | 5.3 m wooden drop deck onto a 3.4 m landing |
+| Canyon | double, 3.0 m lip at 44°, 15.4 m gap, 5.6 m landing (about 50 km/h) |
+| Sky Deck | 5.8 m wooden drop deck onto a 3.9 m landing |
 | Big Berm | dirt berm, 15 m radius, 2.6 m wall |
 | Wall of Wood | wooden berm, 20 m radius, 3 m wall, turning 70° |
 | Timber Turn | wooden berm, 2.4 m wall |
-| The Big One | double, 3.4 m lip at 45°, 26.5 m gap (about 60 km/h) |
+| The Big One | double, 3.4 m lip at 45°, 26.5 m gap, 5.2 m landing (about 61 km/h) |
 
 No rollers, just jumps, drops and berms. **Pedal off the tower, keep
-pedalling, pop every lip** and every jump and drop lands on its slope.
+pedalling, pop every lip** and every jump and drop lands on its slope. The
+landings are long (4–10 m of clean slope each), so there is room for error:
+the line is checked with four rides (full pedal, starting 0.5 m back, pedalling
+at 70%, and popping late) and every one of them lands every feature clean.
 
 Berms are built like real ones (see the game brain's berm study): a concave
 face, flat at the trail and near-vertical at the lip, the wall building up

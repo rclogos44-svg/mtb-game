@@ -13,15 +13,15 @@ const SIZE := Vector2(200, 480)
 var line: Array = [
 	{"k": "tower", "height": 9.0, "width": 3.0},
 	{"k": "run", "len": 10.0},
-	{"k": "double", "name": "Opener", "height": 2.6, "angle": 42.0, "gap": 19.54, "land_height": 4.0, "land_angle": 40.0, "width": 3.5},
+	{"k": "double", "name": "Opener", "fixed": true, "height": 2.6, "angle": 42.0, "gap": 17.26, "land_height": 4.0, "land_angle": 40.0, "width": 3.5},
 	{"k": "steepen", "len": 16.0, "drop": 2.5},
-	{"k": "double", "name": "Big Step", "height": 3.0, "angle": 43.0, "gap": 19.5, "land_height": 4.4, "land_angle": 41.0, "width": 3.5},
+	{"k": "double", "name": "Big Step", "fixed": true, "height": 3.0, "angle": 43.0, "gap": 19.5, "land_height": 4.4, "land_angle": 41.0, "width": 3.5},
 	{"k": "run", "len": 10.0},
-	{"k": "drop", "name": "Timber Drop", "fixed": true, "height": 3.5, "length": 4.0, "gap": 11.71, "land_height": 1.8, "land_angle": 32.0, "width": 3.0},
+	{"k": "drop", "name": "Timber Drop", "fixed": true, "height": 5.3, "length": 4.0, "gap": 8.9, "land_height": 3.4, "land_angle": 32.0, "width": 3.0},
 	{"k": "run", "len": 14.0},
-	{"k": "double", "name": "Canyon", "height": 3.0, "angle": 44.0, "gap": 20.59, "land_height": 4.6, "land_angle": 41.0, "width": 3.5},
+	{"k": "double", "name": "Canyon", "fixed": true, "height": 3.0, "angle": 44.0, "gap": 15.42, "land_height": 5.6, "land_angle": 41.0, "width": 3.5},
 	{"k": "run", "len": 12.0},
-	{"k": "drop", "name": "Sky Deck", "fixed": true, "height": 4.5, "length": 5.0, "gap": 11.85, "land_height": 2.6, "land_angle": 33.0, "width": 3.0},
+	{"k": "drop", "name": "Sky Deck", "fixed": true, "height": 5.8, "length": 5.0, "gap": 9.0, "land_height": 3.9, "land_angle": 33.0, "width": 3.0},
 	{"k": "run", "len": 14.0},
 	{"k": "berm", "name": "Big Berm", "radius": 15.0, "turn": 35.0, "bank": 50.0, "height": 2.6, "width": 2.0},
 	{"k": "run", "len": 22.0},
@@ -139,8 +139,8 @@ func layout() -> BuilderMap:
 	for k in 70:
 		var p := Vector2(rng.randf_range(4, SIZE.x - 4), rng.randf_range(4, SIZE.y - 4))
 		var near := false
-		for q in pts:
-			if p.distance_to(q) < 14.0:
+		for qi in range(1, pts.size()):     # distance to each stretch of the line, not just its points
+			if p.distance_to(Geometry2D.get_closest_point_to_segment(p, pts[qi - 1], pts[qi])) < 14.0:
 				near = true
 				break
 		if not near:
@@ -154,7 +154,7 @@ func layout() -> BuilderMap:
 ## and how hard you pedal. A jump must land clean for all of them, not just
 ## the ghost's exact ride, so a real rider gets some slack.
 ## [start shift m, pedal, pop: metres before the lip it starts loading (6 full, 1.6 light)]
-const VARIANTS := [[0.0, 1.0, 6.0], [-0.5, 1.0, 6.0], [0.0, 0.7, 6.0], [0.0, 1.0, 1.6]]
+const VARIANTS := [[0.0, 1.0, 6.0], [-0.5, 1.0, 6.0], [0.0, 0.7, 6.0], [0.0, 1.0, 3.0]]
 
 
 func ride(m: BuilderMap, shift := 0.0, pedal := 1.0, hop := 6.0) -> Dictionary:
@@ -243,6 +243,25 @@ func _run() -> void:
 			rw.store_string(JSON.stringify(line.map(func(e): return e.duplicate()), "  "))
 			rw.close()
 		print("written")
+		quit()
+		return
+	if OS.get_environment("SCAN") != "":
+		# SCAN="Name:land_height:gap,gap,..." rides every variant at each gap
+		var sp := OS.get_environment("SCAN").split(":")
+		for e in line:
+			if e.get("name", "") == sp[0]:
+				e["land_height"] = float(sp[1])
+				if sp.size() > 3:
+					e["height"] = float(sp[3])
+				for gs in sp[2].split(","):
+					e["gap"] = float(gs)
+					var ms := layout()
+					var res := []
+					for v in VARIANTS:
+						var rs := await ride(ms, v[0], v[1], v[2])
+						var ps := past_for(rs, int(e["id"]), float(e["gap"]))
+						res.append(("%.1f %s" % [ps["past"], ps["kind"]] if not ps.is_empty() else "none") + " " + str(rs["lips"].map(func(x): return roundi(x["kmh"]))))
+					print("SCAN %s land %.1f gap %.2f: %s" % [sp[0], float(sp[1]), float(gs), res])
 		quit()
 		return
 	if OS.get_cmdline_user_args().has("diag"):
