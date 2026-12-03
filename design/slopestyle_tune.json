@@ -10,13 +10,13 @@
   },
   {
     "angle": 42.0,
-    "fixed": true,
-    "gap": 17.26,
+    "deck": 6.0,
+    "gap": 14.81,
     "height": 2.6,
     "id": 2,
     "k": "double",
     "land_angle": 40.0,
-    "land_height": 4.0,
+    "land_height": 5.5,
     "name": "Opener",
     "width": 3.5
   },
@@ -27,13 +27,13 @@
   },
   {
     "angle": 43.0,
-    "fixed": true,
+    "deck": 8.0,
     "gap": 19.5,
     "height": 3.0,
     "id": 3,
     "k": "double",
     "land_angle": 41.0,
-    "land_height": 4.4,
+    "land_height": 6.0,
     "name": "Big Step",
     "width": 3.5
   },
@@ -42,6 +42,7 @@
     "len": 10.0
   },
   {
+    "deck": 3.0,
     "fixed": true,
     "gap": 8.9,
     "height": 5.3,
@@ -59,13 +60,13 @@
   },
   {
     "angle": 44.0,
-    "fixed": true,
-    "gap": 15.42,
+    "deck": 6.0,
+    "gap": 13.68,
     "height": 3.0,
     "id": 6,
     "k": "double",
     "land_angle": 41.0,
-    "land_height": 5.6,
+    "land_height": 7.0,
     "name": "Canyon",
     "width": 3.5
   },
@@ -74,6 +75,7 @@
     "len": 12.0
   },
   {
+    "deck": 3.0,
     "fixed": true,
     "gap": 9.0,
     "height": 5.8,
@@ -130,18 +132,20 @@
   },
   {
     "angle": 45.0,
-    "gap": 26.5,
+    "deck": 9.0,
+    "gap": 23.4,
     "height": 3.4,
     "id": 12,
     "k": "double",
     "land_angle": 42.0,
-    "land_height": 5.2,
+    "land_height": 8.0,
     "name": "The Big One",
     "width": 4.0
   },
   {
-    "k": "run",
-    "len": 12.0
+    "drop": 3.0,
+    "k": "steepen",
+    "len": 18.0
   },
   {
     "k": "finish"

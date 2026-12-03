@@ -252,6 +252,21 @@ func test_dirt_pieces() -> void:
 		"lip %.2f gap %.2f knuckle %.2f/%.2f" % [dl.y, mid, kh, kn.y])
 	dbl.queue_free()
 
+	# a landing deck: a short jump lands on a table top behind the knuckle
+	# (falling gently toward it), and the gap between lip and deck stays open
+	var dd := place(m, "double", {"height": 2.0, "gap": 12.0, "land_height": 3.0, "deck": 4.0})
+	await physics_frame
+	await physics_frame
+	var dlp: Vector3 = dd.get_meta("lips")[0]["pos"]
+	var dkn: Vector3 = dd.get_meta("landings")[0]["knuckle"]
+	var d_mid := ray_down(dd, 0.0, dkn.z - 2.0)
+	var d_back := ray_down(dd, 0.0, dkn.z - 3.9)
+	var d_open := ray_down(dd, 0.0, dlp.z + 2.0)
+	check("landing deck reaches back from the knuckle", absf(d_mid - (3.0 + 2.0 * tan(deg_to_rad(4.0)))) < 0.05
+		and d_back > d_mid and absf(d_back - (3.0 + 3.9 * tan(deg_to_rad(4.0)))) < 0.05 and is_nan(d_open),
+		"deck %.2f / %.2f, open gap %.2f" % [d_mid, d_back, d_open])
+	dd.queue_free()
+
 	var hip := place(m, "hip", {"turn": 45.0}, Vector3(0, 0, 0), 0.3)
 	var hd: Vector3 = hip.get_meta("landings")[0]["dir"]
 	var want := Vector3(sin(0.3 + deg_to_rad(45.0)), 0, cos(0.3 + deg_to_rad(45.0)))

@@ -7,21 +7,21 @@ extends SceneTree
 
 const OUT := "res://assets/builder_maps/slopestyle.json"
 const SLOPE := 0.15
-const SIZE := Vector2(200, 480)
+const SIZE := Vector2(200, 520)
 
 ## The line, top to bottom. Gaps are what the tuner moves.
 var line: Array = [
 	{"k": "tower", "height": 9.0, "width": 3.0},
 	{"k": "run", "len": 10.0},
-	{"k": "double", "name": "Opener", "fixed": true, "height": 2.6, "angle": 42.0, "gap": 17.26, "land_height": 4.0, "land_angle": 40.0, "width": 3.5},
+	{"k": "double", "name": "Opener", "height": 2.6, "angle": 42.0, "gap": 14.81, "land_height": 5.5, "land_angle": 40.0, "deck": 6.0, "width": 3.5},
 	{"k": "steepen", "len": 16.0, "drop": 2.5},
-	{"k": "double", "name": "Big Step", "fixed": true, "height": 3.0, "angle": 43.0, "gap": 19.5, "land_height": 4.4, "land_angle": 41.0, "width": 3.5},
+	{"k": "double", "name": "Big Step", "height": 3.0, "angle": 43.0, "gap": 19.5, "land_height": 6.0, "land_angle": 41.0, "deck": 8.0, "width": 3.5},
 	{"k": "run", "len": 10.0},
-	{"k": "drop", "name": "Timber Drop", "fixed": true, "height": 5.3, "length": 4.0, "gap": 8.9, "land_height": 3.4, "land_angle": 32.0, "width": 3.0},
+	{"k": "drop", "name": "Timber Drop", "fixed": true, "height": 5.3, "length": 4.0, "gap": 8.9, "land_height": 3.4, "land_angle": 32.0, "deck": 3.0, "width": 3.0},
 	{"k": "run", "len": 14.0},
-	{"k": "double", "name": "Canyon", "fixed": true, "height": 3.0, "angle": 44.0, "gap": 15.42, "land_height": 5.6, "land_angle": 41.0, "width": 3.5},
+	{"k": "double", "name": "Canyon", "height": 3.0, "angle": 44.0, "gap": 13.68, "land_height": 7.0, "land_angle": 41.0, "deck": 6.0, "width": 3.5},
 	{"k": "run", "len": 12.0},
-	{"k": "drop", "name": "Sky Deck", "fixed": true, "height": 5.8, "length": 5.0, "gap": 9.0, "land_height": 3.9, "land_angle": 33.0, "width": 3.0},
+	{"k": "drop", "name": "Sky Deck", "fixed": true, "height": 5.8, "length": 5.0, "gap": 9.0, "land_height": 3.9, "land_angle": 33.0, "deck": 3.0, "width": 3.0},
 	{"k": "run", "len": 14.0},
 	{"k": "berm", "name": "Big Berm", "radius": 15.0, "turn": 35.0, "bank": 50.0, "height": 2.6, "width": 2.0},
 	{"k": "run", "len": 22.0},
@@ -29,8 +29,8 @@ var line: Array = [
 	{"k": "run", "len": 14.0},
 	{"k": "wood_berm", "name": "Timber Turn", "radius": 15.0, "turn": 35.0, "bank": 50.0, "height": 2.4, "width": 2.0},
 	{"k": "run", "len": 34.0},
-	{"k": "double", "name": "The Big One", "height": 3.4, "angle": 45.0, "gap": 26.5, "land_height": 5.2, "land_angle": 42.0, "width": 4.0},
-	{"k": "run", "len": 12.0},
+	{"k": "double", "name": "The Big One", "height": 3.4, "angle": 45.0, "gap": 23.4, "land_height": 8.0, "land_angle": 42.0, "deck": 9.0, "width": 4.0},
+	{"k": "steepen", "len": 18.0, "drop": 3.0},
 	{"k": "finish"},
 ]
 
@@ -95,7 +95,7 @@ func layout() -> BuilderMap:
 				var tk := PieceProfiles.takeoff(e["height"], e["angle"])
 				var ld := PieceProfiles.landing(e["land_height"], e["land_angle"])
 				add.call("double", pos, {"height": e["height"], "angle": e["angle"], "gap": e["gap"],
-					"land_height": e["land_height"], "land_angle": e["land_angle"], "width": e["width"]})
+					"land_height": e["land_height"], "land_angle": e["land_angle"], "deck": e.get("deck", 0.0), "width": e["width"]})
 				e["id"] = m.pieces[-1]["id"]
 				pos += fwd.call() * flat.call(tk[-2].x + e["gap"] + ld[-1].x)
 				pts.append(pos)
@@ -105,9 +105,9 @@ func layout() -> BuilderMap:
 				add.call("drop_deck", pos, {"height": h, "length": e["length"], "width": e["width"]})
 				var lip: Vector2 = pos + fwd.call() * flat.call(ru + e["length"])
 				pts.append(lip)
-				var off: float = e["land_height"] / tan(PieceProfiles.BACK)
+				var off: float = PieceProfiles.landing_back(e["land_height"], e.get("deck", 0.0))
 				var at: Vector2 = lip + fwd.call() * flat.call(e["gap"] - off)
-				add.call("landing", at, {"height": e["land_height"], "angle": e["land_angle"], "width": e["width"] + 1.5})
+				add.call("landing", at, {"height": e["land_height"], "angle": e["land_angle"], "deck": e.get("deck", 0.0), "width": e["width"] + 1.5})
 				e["id"] = m.pieces[-1]["id"]
 				var ld := PieceProfiles.landing(e["land_height"], e["land_angle"])
 				pos = at + fwd.call() * flat.call(off + ld[-1].x)
@@ -157,7 +157,13 @@ func layout() -> BuilderMap:
 const VARIANTS := [[0.0, 1.0, 6.0], [-0.5, 1.0, 6.0], [0.0, 0.7, 6.0], [0.0, 1.0, 3.0]]
 
 
-func ride(m: BuilderMap, shift := 0.0, pedal := 1.0, hop := 6.0) -> Dictionary:
+## Sloppy rides: one mistake at a time. Each lip is hit this much too fast
+## (overshoot) or too slow (undershoot) with every other lip ridden right.
+## These don't have to land clean, but must still finish the line.
+const SLOPPY := [1.12, 0.88]
+
+
+func ride(m: BuilderMap, shift := 0.0, pedal := 1.0, hop := 6.0, kick := 1.0, kick_at := -1) -> Dictionary:
 	var plot := Node3D.new()
 	plot.position = Vector3(0, 0, 4000)
 	root.add_child(plot)
@@ -180,10 +186,29 @@ func ride(m: BuilderMap, shift := 0.0, pedal := 1.0, hop := 6.0) -> Dictionary:
 	var at := Vector3(mk["pos"]) + Vector3(sin(yaw), 0, cos(yaw)) * shift + Vector3(0, 0.05, 0)
 	g.start(Transform3D(Basis(Vector3.UP, yaw + PI), at), m.paths[0], lips, lands, 0.0, pedal, hop)
 	var f := 0
+	var kicked := {}
+	var reached := false
+	var end_g: Vector3 = g._path_g[-1] if g._path_g.size() > 0 else Vector3.ZERO
 	while g.running and f < 40000:
 		await process_frame
 		f += 1
-	var out := {"td": g.touchdowns.duplicate(true), "lips": g.lip_speeds.duplicate(true), "status": g.status, "nodes": {},
+		if g.bike and not g.bike.bailed and Vector2(g.bike.global_position.x - end_g.x, g.bike.global_position.z - end_g.z).length() < 3.0:
+			reached = true
+		if kick != 1.0 and g.bike:
+			for li in g._lips_g.size():
+				if kicked.has(li) or (kick_at >= 0 and li != kick_at):
+					continue
+				var l: Dictionary = g._lips_g[li]
+				var dh := Vector3(l["dir"].x, 0, l["dir"].z).normalized()
+				var r: Vector3 = Vector3(l["pos"]) - g.bike.global_position
+				r.y = 0.0
+				var along := r.dot(dh)
+				if along > 0.0 and along < 4.0 and (r - dh * along).length() < 3.0:
+					g.bike.linear_velocity *= kick
+					kicked[li] = true
+	var at_end := reached
+	var stop_at: Vector3 = (g.bike.global_position - plot.global_position) if g.bike else Vector3.ZERO
+	var out := {"reached_end": at_end, "stop_at": stop_at, "td": g.touchdowns.duplicate(true), "lips": g.lip_speeds.duplicate(true), "status": g.status, "nodes": {},
 		"why": g.bike.bail_reason if g.bike else ""}
 	if OS.get_environment("TRACE") != "" and g.bike:
 		var rr: PackedVector3Array = g.traces["rear"]
@@ -224,10 +249,11 @@ func window_for(e: Dictionary) -> Vector2:
 	return Vector2(1.5, p[-1].x - 1.0)
 
 
-## Aim a little before the middle of it, so faster and slower rides both land.
+## Aim before the middle of it: a short jump lands on the deck, so leave
+## more room behind for overshooting.
 func target_for(e: Dictionary) -> float:
 	var w := window_for(e)
-	return w.x + 0.45 * (w.y - w.x)
+	return w.x + 0.35 * (w.y - w.x)
 
 
 func _run() -> void:
@@ -276,9 +302,12 @@ func _run() -> void:
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(OUT))
 		var m0 := BuilderMap.from_dict(d)
 		var bad := 0
-		for v in VARIANTS:
+		# SLOPPY_ONLY="4:0.88,6:1.12" (jump number:speed) rides just those
+		# mistakes and skips the clean rides
+		var only := OS.get_environment("SLOPPY_ONLY")
+		for v in (VARIANTS if only == "" else []):
 			var r0 := await ride(m0, v[0], v[1], v[2])
-			bad += 0 if r0["status"] == "finished" else 1
+			bad += 0 if r0["status"] == "finished" and r0["reached_end"] else 1
 			print("ride: start %+.1f m, pedal %.2f, pop from %.1f m: %s %s  lips %s" % [v[0], v[1], v[2], r0["status"], r0["why"], r0["lips"].map(func(x): return roundi(x["kmh"]))])
 			if r0["status"] == "crashed":
 				print("  crashed at ", Vector3(r0["td"][-1]["pos"]).snapped(Vector3.ONE * 0.1), " after ", r0["td"].slice(-4).map(func(t): return "%s %s" % [t["kind"], Vector3(t["pos"]).snapped(Vector3.ONE * 0.1)]))
@@ -289,6 +318,18 @@ func _run() -> void:
 				print("  %-8s lands %s" % [p["type"], "%.2f m past the knuckle, %s" % [pr["past"], pr["kind"]] if not pr.is_empty() else "nowhere"])
 				if pr.is_empty() or pr["kind"] != "clean":
 					bad += 1
+		var n_lips := 0
+		for p in m0.pieces:
+			if p["type"] in ["double", "drop_deck"]:
+				n_lips += 1
+		for li in n_lips:
+			for k in SLOPPY:
+				if only != "" and not ("%d:%s" % [li + 1, str(k)]) in only.split(","):
+					continue
+				var rk := await ride(m0, 0.0, 1.0, 6.0, k, li)
+				bad += 0 if rk["status"] == "finished" and rk["reached_end"] else 1
+				print("sloppy: jump %d at %+d%% speed: %s%s %s  lips %s  touchdowns %s" % [li + 1, roundi((k - 1.0) * 100.0), rk["status"], "" if rk["reached_end"] else " (stopped at %s)" % rk["stop_at"].snapped(Vector3.ONE * 0.1), rk["why"],
+					rk["lips"].map(func(x): return roundi(x["kmh"])), rk["td"].filter(func(t): return t["lip_speed"] > 0.0).map(func(t): return t["kind"])])
 		print("RESULT: %s" % ("OK" if bad == 0 else "FAILED"))
 		quit(0 if bad == 0 else 1)
 		return

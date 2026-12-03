@@ -4,6 +4,14 @@ extends RefCounted
 ## shapes as the dirt jump park's generator (art/maps/dj_park.py).
 
 const BACK := deg_to_rad(55.0)     ## steep back faces
+const DECK_FALL := deg_to_rad(4.0)  ## a landing's deck falls this much toward the knuckle
+
+
+## How far a landing reaches back behind its knuckle (deck plus back face).
+static func landing_back(hk: float, deck := 0.0) -> float:
+	if deck > 0.05:
+		return deck + (hk + deck * tan(DECK_FALL)) / tan(BACK)
+	return hk / tan(BACK)
 
 
 ## Circular transition from flat up to the lip at u = R sin(ang), then the
@@ -27,14 +35,24 @@ static func takeoff_lip(h: float, ang: float) -> float:
 
 
 ## Back face up to the knuckle (u = 0), a short flat, a tight roll-over into
-## the landing angle, a straight, then a sweeping transition (r <= 14 m).
-static func landing(hk: float, ang: float) -> PackedVector2Array:
+## the landing angle, a straight, then a sweeping transition (r <= 20 m).
+## `deck` m of table top reaching back from the knuckle toward the takeoff
+## (falling 4° toward the knuckle), so a jump that comes up short lands on
+## the deck and rolls on instead of casing into the back face.
+static func landing(hk: float, ang: float, deck := 0.0) -> PackedVector2Array:
 	var th := deg_to_rad(ang)
 	var tp := tan(th)
 	var kf := 0.45
 	var rk := 1.2
-	var rt := minf(14.0, 0.72 * hk / (1.0 - cos(th)))
-	var out := PackedVector2Array([Vector2(-hk / tan(BACK), 0.0), Vector2(0.0, hk), Vector2(kf, hk)])
+	var rt := minf(20.0, 0.72 * hk / (1.0 - cos(th)))
+	var out := PackedVector2Array()
+	if deck > 0.05:
+		var hb := hk + deck * tan(DECK_FALL)
+		out.append(Vector2(-deck - hb / tan(BACK), 0.0))
+		out.append(Vector2(-deck, hb))
+	else:
+		out.append(Vector2(-hk / tan(BACK), 0.0))
+	out.append_array([Vector2(0.0, hk), Vector2(kf, hk)])
 	for i in range(1, 9):
 		var a := th * i / 8.0
 		out.append(Vector2(kf + rk * sin(a), hk - rk * (1.0 - cos(a))))
