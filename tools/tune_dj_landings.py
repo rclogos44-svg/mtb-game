@@ -22,7 +22,7 @@ OK = (1.6, 5.0)
 
 def measure(line):
     out = subprocess.run([GODOT, "--headless", "--path", "game", "--fixed-fps", "120", "-s", "tests/dj_measure.gd"],
-                         cwd=ROOT, env={"LINE": line, "PATH": "/usr/bin:/bin"}, capture_output=True, text=True, timeout=600)
+                         cwd=ROOT, env={"LINE": line, "PATH": "/usr/bin:/bin", "HOME": "/root"}, capture_output=True, text=True, timeout=600)
     for l in out.stdout.splitlines():
         if l.startswith("MEASURE "):
             return json.loads(l[8:])
@@ -60,7 +60,7 @@ def main():
                 f = feature(d, j["id"])
                 if f is None or "past" not in j:
                     break          # a bail or a miss: fix the jump before it first
-                step = (j["past"] - AIM) * 0.8
+                step = (AIM - j["past"]) * 0.8      # land_shift is where the bike lands on the landing: more = landing pulled closer
                 # the same jump overshooting back and forth: halve the step
                 if last.get(j["id"]) is not None and (last[j["id"]] > 0) != (step > 0):
                     step *= 0.5
