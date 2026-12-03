@@ -84,7 +84,7 @@ func layout() -> BuilderMap:
 				pts.append(pos)
 			"drop":
 				var h: float = e["height"]
-				var ru := h / tan(deg_to_rad(25.0))
+				var ru := PieceWood.drop_ramp_length(h)
 				add.call("drop_deck", pos, {"height": h, "length": e["length"], "width": e["width"]})
 				var lip: Vector2 = pos + fwd.call() * flat.call(ru + e["length"])
 				pts.append(lip)

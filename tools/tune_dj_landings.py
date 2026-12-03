@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 GODOT = "/opt/tools/Godot_v4.4.1-stable_linux.x86_64"
 BPY = "/opt/tools/bpyenv/bin/python"
 DESIGN = ROOT / "art/maps/dj_park.json"
+SKIP = {"H1"}            # the hip: you have to steer it in the air, which this straight-line rider doesn't
 AIM = 3.0                # metres past the knuckle: on the landing's straight
 OK = (0.5, 6.0)      # on the landing: from the roll-over to well down the slope, never cased
 
@@ -55,6 +56,8 @@ def main():
                 f"{j['id']} {j['past']:+.1f}m@{j['kmh']:.0f}" if "past" in j else f"{j['id']} {'BAIL ' + j['bail'] if 'bail' in j else 'MISSING'}"
                 for j in res))
             for j in res:
+                if j["id"] in SKIP:
+                    break
                 if "past" in j and OK[0] <= j["past"] <= OK[1]:
                     continue
                 f = feature(d, j["id"])

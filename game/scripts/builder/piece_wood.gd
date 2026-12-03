@@ -64,9 +64,11 @@ static func build(node: Node3D, piece: Dictionary, ground: Callable = Callable()
 			lips.append({"pos": Vector3(0, h, p[-1].x), "dir": Vector3(0, sin(deg_to_rad(P.call("angle"))), cos(deg_to_rad(P.call("angle")))), "kind": "jump"})
 		"drop_deck":
 			var h: float = P.call("height")
-			var ru := h / tan(deg_to_rad(25.0))
+			var prof := drop_ramp(h)
+			var ru: float = prof[-1].x
 			var L: float = P.call("length")
-			var line := _line(PackedVector2Array([Vector2(0, 0), Vector2(ru, h), Vector2(ru + L, h)]), 0.3)
+			prof.append(Vector2(ru + L, h))
+			var line := _line(prof, 0.3)
 			w.boards(line, P.call("width"))
 			w.frame_under(line, P.call("width"))
 			lips.append({"pos": Vector3(0, h, ru + L), "dir": Vector3(0, 0, 1), "kind": "drop"})
@@ -226,6 +228,40 @@ static func _berm_frame(w: _Wood, secs: Array) -> void:
 				var top: Vector3 = P.call(s, j)
 				if top.y > 0.25:
 					w.post(top - Vector3(0, PLANK, 0) - s["r"] * 0.05, -0.3, 0.1)
+
+
+## A drop deck's run-up to height h: a curve into the climb (radius
+## ~8 m), a straight at up to 20°, and a long rounded crest (radius ~25 m)
+## onto the deck, so even at 50 km/h the wheels stay on the boards over the
+## top instead of being thrown before the edge.
+const DROP_RAMP_ANGLE := 20.0
+const DROP_RAMP_BOTTOM_R := 8.0
+const DROP_RAMP_TOP_R := 25.0
+
+
+static func drop_ramp(h: float) -> PackedVector2Array:
+	var th := deg_to_rad(DROP_RAMP_ANGLE)
+	# height the two curves give on their own at full angle; shrink the angle if that's already too much
+	var rise := DROP_RAMP_BOTTOM_R * (1.0 - cos(th)) + DROP_RAMP_TOP_R * (1.0 - cos(th))
+	if rise > h:
+		th = acos(1.0 - h / (DROP_RAMP_BOTTOM_R + DROP_RAMP_TOP_R))
+		rise = h
+	var straight := (h - rise) / sin(th)
+	var out := PackedVector2Array([Vector2.ZERO])
+	for i in range(1, 9):               # into the climb
+		var a := th * i / 8.0
+		out.append(Vector2(DROP_RAMP_BOTTOM_R * sin(a), DROP_RAMP_BOTTOM_R * (1.0 - cos(a))))
+	var p := out[-1] + Vector2(cos(th), sin(th)) * straight
+	out.append(p)
+	for i in range(1, 17):              # over the crest
+		var a := th * (1.0 - i / 16.0)
+		out.append(p + Vector2(DROP_RAMP_TOP_R * (sin(th) - sin(a)), DROP_RAMP_TOP_R * (cos(a) - cos(th))))
+	out[-1].y = h
+	return out
+
+
+static func drop_ramp_length(h: float) -> float:
+	return drop_ramp(h)[-1].x
 
 
 ## Profile (u, y) -> local points along +z, resampled every `step` m.
