@@ -14,7 +14,7 @@ const TYPES := {
 	"landing": {"group": "dirt", "label": "Landing", "params": {
 		"height": [1.5, 0.3, 6.0, "m"], "angle": [40.0, 20.0, 55.0, "°"], "width": [3.0, 1.2, 6.0, "m"]}},
 	"double": {"group": "dirt", "label": "Double", "params": {
-		"height": [1.5, 0.3, 5.5, "m"], "angle": [40.0, 10.0, 70.0, "°"], "gap": [3.5, 0.5, 22.0, "m"],
+		"height": [1.5, 0.3, 5.5, "m"], "angle": [40.0, 10.0, 70.0, "°"], "gap": [3.5, 0.5, 30.0, "m"],
 		"land_height": [1.5, 0.3, 6.0, "m"], "land_angle": [40.0, 20.0, 55.0, "°"], "width": [2.5, 1.2, 6.0, "m"]}},
 	"table": {"group": "dirt", "label": "Table", "params": {
 		"height": [1.2, 0.3, 3.5, "m"], "angle": [30.0, 10.0, 60.0, "°"], "gap": [3.0, 1.0, 10.0, "m"],
