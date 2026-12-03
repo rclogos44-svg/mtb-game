@@ -27,13 +27,13 @@ static func takeoff_lip(h: float, ang: float) -> float:
 
 
 ## Back face up to the knuckle (u = 0), a short flat, a tight roll-over into
-## the landing angle, a straight, then a sweeping transition (r <= 10 m).
+## the landing angle, a straight, then a sweeping transition (r <= 14 m).
 static func landing(hk: float, ang: float) -> PackedVector2Array:
 	var th := deg_to_rad(ang)
 	var tp := tan(th)
 	var kf := 0.45
 	var rk := 1.2
-	var rt := minf(10.0, 0.72 * hk / (1.0 - cos(th)))
+	var rt := minf(14.0, 0.72 * hk / (1.0 - cos(th)))
 	var out := PackedVector2Array([Vector2(-hk / tan(BACK), 0.0), Vector2(0.0, hk), Vector2(kf, hk)])
 	for i in range(1, 9):
 		var a := th * i / 8.0

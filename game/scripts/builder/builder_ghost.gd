@@ -63,7 +63,9 @@ func _ready() -> void:
 
 ## Ride from `from` (plot space; null = no marker placed). `path` may be {}.
 ## `v0`: starting speed (m/s) along the heading; `pedal`: 0 to coast.
-func start(from: Variant, path: Dictionary, lips: Array, landings: Array, v0 := 0.0, pedal := 1.0) -> void:
+## `hop_from`: how far before a lip it starts loading the pop (6 m: a full pop,
+## ~1.5 m: a light one).
+func start(from: Variant, path: Dictionary, lips: Array, landings: Array, v0 := 0.0, pedal := 1.0, hop_from := HOP_FROM) -> void:
 	stop()
 	_clear()
 	_args = {"from": from, "path": path, "lips": lips, "landings": landings, "v0": v0, "pedal": pedal}
@@ -81,7 +83,7 @@ func start(from: Variant, path: Dictionary, lips: Array, landings: Array, v0 := 
 	bike.name = "GhostBike"
 	bike.collision_layer = 8
 	bike.collision_mask = 1
-	bike.autopilot = make_autopilot(_path_g, _lips_g, xf, pedal)
+	bike.autopilot = make_autopilot(_path_g, _lips_g, xf, pedal, hop_from)
 	if v0 > 0.0:
 		var hd := -xf.basis.z
 		bike.linear_velocity = Vector3(hd.x, 0, hd.z).normalized() * v0
@@ -151,7 +153,7 @@ func _clear() -> void:
 # ------------------------------------------------------------------ autopilot
 ## The ghost's rider, as a Bike autopilot. Global-space path and lips.
 ## Also used by tests to ride a normal bike the same way.
-static func make_autopilot(path_g: PackedVector3Array, lips_g: Array, from_g: Transform3D, pedal := 1.0) -> Callable:
+static func make_autopilot(path_g: PackedVector3Array, lips_g: Array, from_g: Transform3D, pedal := 1.0, hop_from := HOP_FROM) -> Callable:
 	var state := {"i": 0}
 	var head := -from_g.basis.z
 	head.y = 0.0
@@ -189,7 +191,7 @@ static func make_autopilot(path_g: PackedVector3Array, lips_g: Array, from_g: Tr
 			err = fwd.normalized().signed_angle_to(to.normalized(), Vector3.UP)
 		var c := {"pedal": pedal, "steer": clampf(err * 2.5, -1.0, 1.0)}
 		var d := next_lip_distance(p, hv, lips_g)
-		c["hop"] = d > HOP_RELEASE and d < HOP_FROM
+		c["hop"] = d > HOP_RELEASE and d < hop_from
 		return c
 
 

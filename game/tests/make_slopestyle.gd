@@ -13,13 +13,13 @@ const SIZE := Vector2(200, 480)
 var line: Array = [
 	{"k": "tower", "height": 9.0, "width": 3.0},
 	{"k": "run", "len": 10.0},
-	{"k": "double", "name": "Opener", "height": 2.6, "angle": 42.0, "gap": 19.54, "land_height": 2.6, "land_angle": 40.0, "width": 3.5},
-	{"k": "run", "len": 10.0},
-	{"k": "double", "name": "Big Step", "height": 3.0, "angle": 43.0, "gap": 19.5, "land_height": 3.0, "land_angle": 41.0, "width": 3.5},
+	{"k": "double", "name": "Opener", "height": 2.6, "angle": 42.0, "gap": 19.54, "land_height": 4.0, "land_angle": 40.0, "width": 3.5},
+	{"k": "steepen", "len": 16.0, "drop": 2.5},
+	{"k": "double", "name": "Big Step", "height": 3.0, "angle": 43.0, "gap": 19.5, "land_height": 4.4, "land_angle": 41.0, "width": 3.5},
 	{"k": "run", "len": 10.0},
 	{"k": "drop", "name": "Timber Drop", "fixed": true, "height": 3.5, "length": 4.0, "gap": 11.71, "land_height": 1.8, "land_angle": 32.0, "width": 3.0},
 	{"k": "run", "len": 14.0},
-	{"k": "double", "name": "Canyon", "height": 3.0, "angle": 44.0, "gap": 20.59, "land_height": 3.8, "land_angle": 41.0, "width": 3.5},
+	{"k": "double", "name": "Canyon", "height": 3.0, "angle": 44.0, "gap": 20.59, "land_height": 4.6, "land_angle": 41.0, "width": 3.5},
 	{"k": "run", "len": 12.0},
 	{"k": "drop", "name": "Sky Deck", "fixed": true, "height": 4.5, "length": 5.0, "gap": 11.85, "land_height": 2.6, "land_angle": 33.0, "width": 3.0},
 	{"k": "run", "len": 14.0},
@@ -29,7 +29,7 @@ var line: Array = [
 	{"k": "run", "len": 14.0},
 	{"k": "wood_berm", "name": "Timber Turn", "radius": 15.0, "turn": 35.0, "bank": 50.0, "height": 2.4, "width": 2.0},
 	{"k": "run", "len": 34.0},
-	{"k": "double", "name": "The Big One", "height": 3.4, "angle": 45.0, "gap": 26.5, "land_height": 4.2, "land_angle": 42.0, "width": 4.0},
+	{"k": "double", "name": "The Big One", "height": 3.4, "angle": 45.0, "gap": 26.5, "land_height": 5.2, "land_angle": 42.0, "width": 4.0},
 	{"k": "run", "len": 12.0},
 	{"k": "finish"},
 ]
@@ -69,6 +69,23 @@ func layout() -> BuilderMap:
 				pts.append(pos)
 				pos = Vector2(ex.x, ex.z)
 				pts.append(pos)
+			"steepen":
+				# the hill drops an extra `drop` m over the next `len` m (a steeper
+				# run-up); everything further down sits that much lower
+				var z0 := pos.y
+				var z1 := z0 + float(e["len"])
+				var dz: float = e["drop"]
+				for iz in m.nz:
+					var z := iz * BuilderMap.STEP
+					var lower := dz * smoothstep(z0, z1, z)
+					if lower <= 0.0:
+						continue
+					for ix in m.nx:
+						m.heights[m.index(ix, iz)] -= lower
+				var n2 := maxi(1, int(e["len"] / 5.0))
+				for k in n2:
+					pos += fwd.call() * e["len"] / n2
+					pts.append(pos)
 			"run":
 				var n := maxi(1, int(e["len"] / 5.0))
 				for k in n:
@@ -136,10 +153,11 @@ func layout() -> BuilderMap:
 ## A few ways of riding it: where you set off on the deck (m along the line)
 ## and how hard you pedal. A jump must land clean for all of them, not just
 ## the ghost's exact ride, so a real rider gets some slack.
-const VARIANTS := [[0.0, 1.0], [-0.5, 1.0], [0.4, 1.0], [0.0, 0.85]]
+## [start shift m, pedal, pop: metres before the lip it starts loading (6 full, 1.6 light)]
+const VARIANTS := [[0.0, 1.0, 6.0], [-0.5, 1.0, 6.0], [0.0, 0.7, 6.0], [0.0, 1.0, 1.6]]
 
 
-func ride(m: BuilderMap, shift := 0.0, pedal := 1.0) -> Dictionary:
+func ride(m: BuilderMap, shift := 0.0, pedal := 1.0, hop := 6.0) -> Dictionary:
 	var plot := Node3D.new()
 	plot.position = Vector3(0, 0, 4000)
 	root.add_child(plot)
@@ -160,7 +178,7 @@ func ride(m: BuilderMap, shift := 0.0, pedal := 1.0) -> Dictionary:
 	var mk: Dictionary = m.markers[0]
 	var yaw := float(mk["yaw"])
 	var at := Vector3(mk["pos"]) + Vector3(sin(yaw), 0, cos(yaw)) * shift + Vector3(0, 0.05, 0)
-	g.start(Transform3D(Basis(Vector3.UP, yaw + PI), at), m.paths[0], lips, lands, 0.0, pedal)
+	g.start(Transform3D(Basis(Vector3.UP, yaw + PI), at), m.paths[0], lips, lands, 0.0, pedal, hop)
 	var f := 0
 	while g.running and f < 40000:
 		await process_frame
@@ -230,7 +248,7 @@ func _run() -> void:
 	if OS.get_cmdline_user_args().has("diag"):
 		var md := layout()
 		for v in VARIANTS:
-			var rd := await ride(md, v[0], v[1])
+			var rd := await ride(md, v[0], v[1], v[2])
 			print("diag %+.1f/%.2f %s %s lips %s" % [v[0], v[1], rd["status"], rd["why"], rd["lips"].map(func(x): return "%d@%s" % [roundi(x["kmh"]), Vector3(x["pos"]).snapped(Vector3.ONE)])])
 			print("   td ", rd["td"].map(func(t): return "%s %s" % [t["kind"][0], Vector3(t["pos"]).snapped(Vector3.ONE * 0.1)]))
 		quit()
@@ -240,9 +258,9 @@ func _run() -> void:
 		var m0 := BuilderMap.from_dict(d)
 		var bad := 0
 		for v in VARIANTS:
-			var r0 := await ride(m0, v[0], v[1])
+			var r0 := await ride(m0, v[0], v[1], v[2])
 			bad += 0 if r0["status"] == "finished" else 1
-			print("ride: start %+.1f m, pedal %.2f: %s %s  lips %s" % [v[0], v[1], r0["status"], r0["why"], r0["lips"].map(func(x): return roundi(x["kmh"]))])
+			print("ride: start %+.1f m, pedal %.2f, pop from %.1f m: %s %s  lips %s" % [v[0], v[1], v[2], r0["status"], r0["why"], r0["lips"].map(func(x): return roundi(x["kmh"]))])
 			if r0["status"] == "crashed":
 				print("  crashed at ", Vector3(r0["td"][-1]["pos"]).snapped(Vector3.ONE * 0.1), " after ", r0["td"].slice(-4).map(func(t): return "%s %s" % [t["kind"], Vector3(t["pos"]).snapped(Vector3.ONE * 0.1)]))
 			for p in m0.pieces:
@@ -270,11 +288,11 @@ func _run() -> void:
 			var missing := false
 			var kmh := 0.0
 			for v in VARIANTS:
-				var r := await ride(m, v[0], v[1])
+				var r := await ride(m, v[0], v[1], v[2])
 				var p := past_for(r, int(e["id"]), float(e["gap"]))
 				if p.is_empty():
 					missing = true
-					print("   %s: no touchdown on its landing with start %+.1f pedal %.2f (%s)" % [e["name"], v[0], v[1], r["status"]])
+					print("   %s: no touchdown on its landing with start %+.1f pedal %.2f pop %.1f (%s)" % [e["name"], v[0], v[1], v[2], r["status"]])
 					break
 				pasts.append(p["past"])
 				kmh = maxf(kmh, p["kmh"])
