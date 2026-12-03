@@ -246,7 +246,9 @@ func test_dirt_pieces() -> void:
 	var kn: Vector3 = dbl.get_meta("landings")[0]["knuckle"]
 	var mid := ray_down(dbl, 0.0, (dl.z + kn.z) * 0.5)
 	var kh := ray_down(dbl, 0.0, kn.z + 0.1)
-	check("double has a gap and a landing", dl.y - mid >= 0.5 and absf(kh - 1.4) < 0.03 and absf(kn.y - 1.4) < 0.03,
+	# the gap is the bare ground: the piece itself has no surface there (a sheet
+	# of piece lying on the ground flickers against the terrain)
+	check("double has a gap and a landing", is_nan(mid) and absf(kh - 1.4) < 0.03 and absf(kn.y - 1.4) < 0.03,
 		"lip %.2f gap %.2f knuckle %.2f/%.2f" % [dl.y, mid, kh, kn.y])
 	dbl.queue_free()
 

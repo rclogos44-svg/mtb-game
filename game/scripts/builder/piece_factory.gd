@@ -176,6 +176,40 @@ static func _lip(pos: Vector3, ang: float) -> Dictionary:
 ## A profile (u forward along +z, y up) extruded to width w, with 1:1 sides
 ## down to below the ground. `left`/`right` scale the height at each side.
 static func extrude(p: PackedVector2Array, w: float, left := 1.0, right := 1.0) -> PackedVector3Array:
+	# Where the profile lies on the ground for a while (a double's gap), leave
+	# it out: the ground there is the terrain itself. A sheet of piece lying
+	# exactly on the terrain flickers against it.
+	var tris := PackedVector3Array()
+	for seg in split_on_ground(p):
+		tris.append_array(_extrude_one(seg, w, left, right))
+	return tris
+
+
+## Split a profile into the parts above the ground, cutting out any stretch
+## longer than 0.3 m that runs along y = 0.
+static func split_on_ground(p: PackedVector2Array) -> Array:
+	var out: Array = []
+	var cur := PackedVector2Array()
+	var i := 0
+	while i < p.size():
+		cur.append(p[i])
+		if p[i].y <= 1e-4 and i < p.size() - 1:
+			var j := i
+			while j + 1 < p.size() and p[j + 1].y <= 1e-4:
+				j += 1
+			if j > i and p[j].x - p[i].x > 0.3:
+				if cur.size() >= 2:
+					out.append(cur)
+				cur = PackedVector2Array()
+				i = j
+				continue
+		i += 1
+	if cur.size() >= 2:
+		out.append(cur)
+	return out
+
+
+static func _extrude_one(p: PackedVector2Array, w: float, left: float, right: float) -> PackedVector3Array:
 	var secs: Array = []
 	for q in p:
 		var yl := q.y * left
