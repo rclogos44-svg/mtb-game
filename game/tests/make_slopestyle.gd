@@ -220,6 +220,10 @@ func _run() -> void:
 		var fw := FileAccess.open(OUT, FileAccess.WRITE)
 		fw.store_string(JSON.stringify(mw.to_dict()))
 		fw.close()
+		var rw := FileAccess.open("res://../design/slopestyle_tune.json", FileAccess.WRITE)
+		if rw:
+			rw.store_string(JSON.stringify(line.map(func(e): return e.duplicate()), "  "))
+			rw.close()
 		print("written")
 		quit()
 		return
