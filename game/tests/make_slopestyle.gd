@@ -7,7 +7,7 @@ extends SceneTree
 
 const OUT := "res://assets/builder_maps/slopestyle.json"
 const SLOPE := 0.15
-const SIZE := Vector2(200, 420)
+const SIZE := Vector2(200, 480)
 
 ## The line, top to bottom. Gaps are what the tuner moves.
 var line: Array = [
@@ -21,15 +21,15 @@ var line: Array = [
 	{"k": "run", "len": 14.0},
 	{"k": "double", "name": "Canyon", "height": 3.0, "angle": 44.0, "gap": 20.59, "land_height": 3.8, "land_angle": 41.0, "width": 3.5},
 	{"k": "run", "len": 12.0},
-	{"k": "drop", "name": "Sky Deck", "fixed": true, "height": 4.5, "length": 5.0, "gap": 11.09, "land_height": 2.6, "land_angle": 33.0, "width": 3.0},
+	{"k": "drop", "name": "Sky Deck", "fixed": true, "height": 4.5, "length": 5.0, "gap": 11.85, "land_height": 2.6, "land_angle": 33.0, "width": 3.0},
 	{"k": "run", "len": 14.0},
 	{"k": "berm", "name": "Big Berm", "radius": 15.0, "turn": 35.0, "bank": 50.0, "height": 2.6, "width": 2.0},
 	{"k": "run", "len": 22.0},
 	{"k": "wood_berm", "name": "Wall of Wood", "radius": 20.0, "turn": -70.0, "bank": 50.0, "height": 3.0, "width": 2.0},
 	{"k": "run", "len": 14.0},
 	{"k": "wood_berm", "name": "Timber Turn", "radius": 15.0, "turn": 35.0, "bank": 50.0, "height": 2.4, "width": 2.0},
-	{"k": "run", "len": 24.0},
-	{"k": "double", "name": "The Big One", "height": 3.4, "angle": 45.0, "gap": 26.0, "land_height": 4.2, "land_angle": 42.0, "width": 4.0},
+	{"k": "run", "len": 34.0},
+	{"k": "double", "name": "The Big One", "height": 3.4, "angle": 45.0, "gap": 26.5, "land_height": 4.2, "land_angle": 42.0, "width": 4.0},
 	{"k": "run", "len": 12.0},
 	{"k": "finish"},
 ]
@@ -214,6 +214,15 @@ func target_for(e: Dictionary) -> float:
 
 func _run() -> void:
 	var check := OS.get_cmdline_user_args().has("check")
+	if OS.get_cmdline_user_args().has("write"):
+		# lay the line out with the gaps as they are and save it, without tuning
+		var mw := layout()
+		var fw := FileAccess.open(OUT, FileAccess.WRITE)
+		fw.store_string(JSON.stringify(mw.to_dict()))
+		fw.close()
+		print("written")
+		quit()
+		return
 	if OS.get_cmdline_user_args().has("diag"):
 		var md := layout()
 		for v in VARIANTS:

@@ -302,16 +302,22 @@ Press **8** (on a phone, tap SLOPE) for the slopestyle course: one line down a
 |---|---|
 | Opener | double, 2.6 m lip at 42°, 19.5 m gap (about 51 km/h at the lip) |
 | Big Step | double, 3.0 m lip at 43°, 19.5 m gap |
-| Timber Drop | 3.5 m wooden drop deck onto a dirt landing |
-| Big Berm | dirt berm, 15 m radius, banked 50° |
-| Canyon | double, 3.0 m lip at 44°, 16.3 m gap (about 50 km/h) |
+| Timber Drop | 3.5 m wooden drop deck |
+| Canyon | double, 3.0 m lip at 44°, 20.6 m gap (about 54 km/h) |
 | Sky Deck | 4.5 m wooden drop deck |
-| Wall of Wood | wooden berm, 20 m radius, banked 52°, turning 70° |
-| Timber Turn | wooden berm, banked 50° |
-| The Big One | double, 3.4 m lip at 45°, 15.3 m gap (about 48 km/h) |
+| Big Berm | dirt berm, 15 m radius, 2.6 m wall |
+| Wall of Wood | wooden berm, 20 m radius, 3 m wall, turning 70° |
+| Timber Turn | wooden berm, 2.4 m wall |
+| The Big One | double, 3.4 m lip at 45°, 26.5 m gap (about 60 km/h) |
 
 No rollers, just jumps, drops and berms. **Pedal off the tower, keep
 pedalling, pop every lip** and every jump and drop lands on its slope.
+
+Berms are built like real ones (see the game brain's berm study): a concave
+face, flat at the trail and near-vertical at the lip, the wall building up
+before the turn and full height all the way round, with an earth bank behind
+(dirt) or an open timber frame under a plank deck (wood). Drop decks have an
+eased run-up with a long rounded crest, so nothing throws you before the edge.
 
 It was built with the map builder's own pieces, and every gap was set by
 the ghost rider: `tests/make_slopestyle.gd` lays the line out, rides it with
