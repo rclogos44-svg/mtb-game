@@ -13,13 +13,13 @@ const SIZE := Vector2(200, 520)
 var line: Array = [
 	{"k": "tower", "height": 9.0, "width": 3.0},
 	{"k": "run", "len": 10.0},
-	{"k": "double", "name": "Opener", "height": 5.5, "angle": 38.0, "gap": 9.0, "land_height": 8.0, "land_angle": 32.0, "deck": 6.0, "width": 3.5},
+	{"k": "double", "name": "Opener", "height": 6.0, "angle": 42.0, "gap": 12.0, "land_height": 7.5, "land_angle": 38.0, "deck": 6.0, "width": 3.5},
 	{"k": "steepen", "len": 16.0, "drop": 2.5},
-	{"k": "double", "name": "Big Step", "height": 5.5, "angle": 42.0, "gap": 11.0, "land_height": 10.0, "land_angle": 32.0, "deck": 8.0, "width": 3.5},
+	{"k": "double", "name": "Big Step", "height": 6.5, "angle": 43.0, "gap": 16.0, "land_height": 8.0, "land_angle": 38.0, "deck": 8.0, "width": 3.5},
 	{"k": "run", "len": 16.0},
 	{"k": "drop", "name": "Timber Drop", "height": 6.0, "length": 4.0, "gap": 10.4, "land_height": 3.6, "land_angle": 28.0, "deck": 3.0, "width": 3.0},
 	{"k": "run", "len": 14.0},
-	{"k": "double", "name": "Canyon", "height": 5.5, "angle": 40.0, "gap": 8.0, "land_height": 9.0, "land_angle": 32.0, "deck": 6.0, "width": 3.5},
+	{"k": "double", "name": "Canyon", "height": 6.5, "angle": 44.0, "gap": 13.0, "land_height": 8.0, "land_angle": 38.0, "deck": 6.0, "width": 3.5},
 	{"k": "run", "len": 12.0},
 	{"k": "drop", "name": "Sky Deck", "height": 6.0, "length": 5.0, "gap": 9.4, "land_height": 3.6, "land_angle": 28.0, "deck": 3.0, "width": 3.0},
 	{"k": "run", "len": 14.0},
@@ -29,7 +29,7 @@ var line: Array = [
 	{"k": "run", "len": 14.0},
 	{"k": "wood_berm", "name": "Timber Turn", "radius": 15.0, "turn": 35.0, "bank": 50.0, "height": 2.4, "width": 2.0},
 	{"k": "run", "len": 34.0},
-	{"k": "double", "name": "The Big One", "height": 6.0, "angle": 40.0, "gap": 16.5, "land_height": 10.0, "land_angle": 32.0, "deck": 9.0, "width": 4.0},
+	{"k": "double", "name": "The Big One", "height": 7.0, "angle": 45.0, "gap": 18.0, "land_height": 9.0, "land_angle": 38.0, "deck": 9.0, "width": 4.0},
 	{"k": "steepen", "len": 18.0, "drop": 3.0},
 	{"k": "finish"},
 ]
@@ -374,7 +374,7 @@ func _run() -> void:
 			if lo > 0.0 and hi > 0.0:
 				e["gap"] = (lo + hi) * 0.5            # bracketed: bisect
 			else:
-				e["gap"] = clampf(e["gap"] + (mean - target) * 0.5, 1.0, 30.0)
+				e["gap"] = clampf(e["gap"] + (mean - target) * 0.5, e["gap"] * 0.7, e["gap"] * 1.3)   # small steps: no runaway
 	var mf := layout()
 	var rf := await ride(mf)
 	print("final: ", rf["status"], " ", rf["td"].map(func(x): return "%s@%.0fkmh" % [x["kind"], x["lip_speed"]]))
