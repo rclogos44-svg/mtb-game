@@ -13,15 +13,15 @@ const SIZE := Vector2(200, 520)
 var line: Array = [
 	{"k": "tower", "height": 9.0, "width": 3.0},
 	{"k": "run", "len": 10.0},
-	{"k": "double", "name": "Opener", "height": 2.6, "angle": 42.0, "gap": 14.81, "land_height": 5.5, "land_angle": 40.0, "deck": 6.0, "width": 3.5},
+	{"k": "double", "name": "Opener", "height": 5.5, "angle": 38.0, "gap": 9.0, "land_height": 8.0, "land_angle": 32.0, "deck": 6.0, "width": 3.5},
 	{"k": "steepen", "len": 16.0, "drop": 2.5},
-	{"k": "double", "name": "Big Step", "height": 3.0, "angle": 43.0, "gap": 19.5, "land_height": 6.0, "land_angle": 41.0, "deck": 8.0, "width": 3.5},
-	{"k": "run", "len": 10.0},
-	{"k": "drop", "name": "Timber Drop", "fixed": true, "height": 5.3, "length": 4.0, "gap": 8.9, "land_height": 3.4, "land_angle": 32.0, "deck": 3.0, "width": 3.0},
+	{"k": "double", "name": "Big Step", "height": 5.5, "angle": 42.0, "gap": 11.0, "land_height": 10.0, "land_angle": 32.0, "deck": 8.0, "width": 3.5},
+	{"k": "run", "len": 16.0},
+	{"k": "drop", "name": "Timber Drop", "height": 6.0, "length": 4.0, "gap": 10.4, "land_height": 3.6, "land_angle": 28.0, "deck": 3.0, "width": 3.0},
 	{"k": "run", "len": 14.0},
-	{"k": "double", "name": "Canyon", "height": 3.0, "angle": 44.0, "gap": 13.68, "land_height": 7.0, "land_angle": 41.0, "deck": 6.0, "width": 3.5},
+	{"k": "double", "name": "Canyon", "height": 5.5, "angle": 40.0, "gap": 8.0, "land_height": 9.0, "land_angle": 32.0, "deck": 6.0, "width": 3.5},
 	{"k": "run", "len": 12.0},
-	{"k": "drop", "name": "Sky Deck", "fixed": true, "height": 5.8, "length": 5.0, "gap": 9.0, "land_height": 3.9, "land_angle": 33.0, "deck": 3.0, "width": 3.0},
+	{"k": "drop", "name": "Sky Deck", "height": 6.0, "length": 5.0, "gap": 9.4, "land_height": 3.6, "land_angle": 28.0, "deck": 3.0, "width": 3.0},
 	{"k": "run", "len": 14.0},
 	{"k": "berm", "name": "Big Berm", "radius": 15.0, "turn": 35.0, "bank": 50.0, "height": 2.6, "width": 2.0},
 	{"k": "run", "len": 22.0},
@@ -29,7 +29,7 @@ var line: Array = [
 	{"k": "run", "len": 14.0},
 	{"k": "wood_berm", "name": "Timber Turn", "radius": 15.0, "turn": 35.0, "bank": 50.0, "height": 2.4, "width": 2.0},
 	{"k": "run", "len": 34.0},
-	{"k": "double", "name": "The Big One", "height": 3.4, "angle": 45.0, "gap": 23.4, "land_height": 8.0, "land_angle": 42.0, "deck": 9.0, "width": 4.0},
+	{"k": "double", "name": "The Big One", "height": 6.0, "angle": 40.0, "gap": 16.5, "land_height": 10.0, "land_angle": 32.0, "deck": 9.0, "width": 4.0},
 	{"k": "steepen", "len": 18.0, "drop": 3.0},
 	{"k": "finish"},
 ]
@@ -93,9 +93,9 @@ func layout() -> BuilderMap:
 					pts.append(pos)
 			"double":
 				var tk := PieceProfiles.takeoff(e["height"], e["angle"])
-				var ld := PieceProfiles.landing(e["land_height"], e["land_angle"])
+				var ld := PieceProfiles.landing(e["land_height"], e["land_angle"], 0.0, true)
 				add.call("double", pos, {"height": e["height"], "angle": e["angle"], "gap": e["gap"],
-					"land_height": e["land_height"], "land_angle": e["land_angle"], "deck": e.get("deck", 0.0), "width": e["width"]})
+					"land_height": e["land_height"], "land_angle": e["land_angle"], "deck": e.get("deck", 0.0), "straight": 1.0, "width": e["width"]})
 				e["id"] = m.pieces[-1]["id"]
 				pos += fwd.call() * flat.call(tk[-2].x + e["gap"] + ld[-1].x)
 				pts.append(pos)
@@ -107,9 +107,9 @@ func layout() -> BuilderMap:
 				pts.append(lip)
 				var off: float = PieceProfiles.landing_back(e["land_height"], e.get("deck", 0.0))
 				var at: Vector2 = lip + fwd.call() * flat.call(e["gap"] - off)
-				add.call("landing", at, {"height": e["land_height"], "angle": e["land_angle"], "deck": e.get("deck", 0.0), "width": e["width"] + 1.5})
+				add.call("landing", at, {"height": e["land_height"], "angle": e["land_angle"], "deck": e.get("deck", 0.0), "straight": 1.0, "width": e["width"] + 1.5})
 				e["id"] = m.pieces[-1]["id"]
-				var ld := PieceProfiles.landing(e["land_height"], e["land_angle"])
+				var ld := PieceProfiles.landing(e["land_height"], e["land_angle"], 0.0, true)
 				pos = at + fwd.call() * flat.call(off + ld[-1].x)
 				pts.append(pos)
 			"berm", "wood_berm":
@@ -245,7 +245,7 @@ func past_for(r: Dictionary, id: int, gap := 30.0) -> Dictionary:
 ## Aim about 3 m past the knuckle: on the steep straight, clear of the roll-over.
 ## The clean part of a landing: from 1.5 m past the knuckle to 1 m before its end.
 func window_for(e: Dictionary) -> Vector2:
-	var p := PieceProfiles.landing(e["land_height"], e["land_angle"])
+	var p := PieceProfiles.landing(e["land_height"], e["land_angle"], 0.0, true)
 	return Vector2(1.5, p[-1].x - 1.0)
 
 

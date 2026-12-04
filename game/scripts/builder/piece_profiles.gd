@@ -5,7 +5,7 @@ extends RefCounted
 
 const BACK := deg_to_rad(55.0)     ## steep back faces
 const DECK_FALL := deg_to_rad(4.0)  ## a landing's deck falls this much toward the knuckle
-const STRAIGHT_FOOT_R := 3.0        ## round-off at the foot of a straight landing (m)
+const STRAIGHT_FOOT_R := 5.0        ## round-off at the foot of a straight landing (m)
 
 
 ## How far a landing reaches back behind its knuckle (deck plus back face).
