@@ -267,6 +267,22 @@ func test_dirt_pieces() -> void:
 		"deck %.2f / %.2f, open gap %.2f" % [d_mid, d_back, d_open])
 	dd.queue_free()
 
+	# a straight landing: one even slope from the knuckle roll-over down to a
+	# short round-off at the ground, not a long curve
+	var sl := place(m, "double", {"height": 2.0, "gap": 8.0, "land_height": 5.0, "land_angle": 40.0, "straight": 1.0})
+	await physics_frame
+	await physics_frame
+	var skn: Vector3 = sl.get_meta("landings")[0]["knuckle"]
+	var angs := []
+	for u in [2.5, 4.0, 5.0]:
+		var ya := ray_down(sl, 0.0, skn.z + u)
+		var yb := ray_down(sl, 0.0, skn.z + u + 0.3)
+		angs.append(rad_to_deg(atan((ya - yb) / 0.3)))
+	var flat_end := ray_down(sl, 0.0, skn.z + 5.0 / tan(deg_to_rad(40.0)) + 3.0)
+	check("straight landing is one even slope", angs.all(func(a): return absf(a - 40.0) < 1.5) and (is_nan(flat_end) or absf(flat_end) < 0.05),
+		"slope at 2.5/4/5 m: %s, past the bottom %.2f" % [angs.map(func(a): return snappedf(a, 0.1)), flat_end])
+	sl.queue_free()
+
 	var hip := place(m, "hip", {"turn": 45.0}, Vector3(0, 0, 0), 0.3)
 	var hd: Vector3 = hip.get_meta("landings")[0]["dir"]
 	var want := Vector3(sin(0.3 + deg_to_rad(45.0)), 0, cos(0.3 + deg_to_rad(45.0)))

@@ -40,13 +40,13 @@ static func build(piece: Dictionary, map: BuilderMap, height: Callable = Callabl
 		"landing":
 			var hk: float = P.call("height")
 			var off := PieceProfiles.landing_back(hk, P.call("deck"))
-			var p := PieceProfiles.shift(PieceProfiles.landing(hk, P.call("angle"), P.call("deck")), off)
+			var p := PieceProfiles.shift(PieceProfiles.landing(hk, P.call("angle"), P.call("deck"), P.call("straight") > 0.5), off)
 			tris = extrude(p, P.call("width"))
 			landings.append({"knuckle": Vector3(0, hk, off), "dir": Vector3(0, 0, 1), "end": p[-1].x - off})
 		"double":
 			var tk := PieceProfiles.takeoff(P.call("height"), P.call("angle"))
 			var lu: float = tk[-2].x + P.call("gap")
-			var ld := PieceProfiles.shift(PieceProfiles.landing(P.call("land_height"), P.call("land_angle"), P.call("deck")), lu)
+			var ld := PieceProfiles.shift(PieceProfiles.landing(P.call("land_height"), P.call("land_angle"), P.call("deck"), P.call("straight") > 0.5), lu)
 			tris = extrude(PieceProfiles.combine([tk, ld]), P.call("width"))
 			lips.append(_lip(Vector3(0, P.call("height"), tk[-2].x), P.call("angle")))
 			landings.append({"knuckle": Vector3(0, P.call("land_height"), lu), "dir": Vector3(0, 0, 1), "end": ld[-1].x - lu})

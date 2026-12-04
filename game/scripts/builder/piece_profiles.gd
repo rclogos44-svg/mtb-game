@@ -5,6 +5,7 @@ extends RefCounted
 
 const BACK := deg_to_rad(55.0)     ## steep back faces
 const DECK_FALL := deg_to_rad(4.0)  ## a landing's deck falls this much toward the knuckle
+const STRAIGHT_FOOT_R := 3.0        ## round-off at the foot of a straight landing (m)
 
 
 ## How far a landing reaches back behind its knuckle (deck plus back face).
@@ -36,15 +37,17 @@ static func takeoff_lip(h: float, ang: float) -> float:
 
 ## Back face up to the knuckle (u = 0), a short flat, a tight roll-over into
 ## the landing angle, a straight, then a sweeping transition (r <= 20 m).
+## `straight`: one even slope all the way down instead, with only a short
+## round-off (r = STRAIGHT_FOOT_R) where it meets the ground.
 ## `deck` m of table top reaching back from the knuckle toward the takeoff
 ## (falling 4° toward the knuckle), so a jump that comes up short lands on
 ## the deck and rolls on instead of casing into the back face.
-static func landing(hk: float, ang: float, deck := 0.0) -> PackedVector2Array:
+static func landing(hk: float, ang: float, deck := 0.0, straight := false) -> PackedVector2Array:
 	var th := deg_to_rad(ang)
 	var tp := tan(th)
 	var kf := 0.45
 	var rk := 1.2
-	var rt := minf(20.0, 0.72 * hk / (1.0 - cos(th)))
+	var rt := STRAIGHT_FOOT_R if straight else minf(20.0, 0.72 * hk / (1.0 - cos(th)))
 	var out := PackedVector2Array()
 	if deck > 0.05:
 		var hb := hk + deck * tan(DECK_FALL)
