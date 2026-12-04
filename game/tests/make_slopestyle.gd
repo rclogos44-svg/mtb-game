@@ -13,9 +13,9 @@ const SIZE := Vector2(200, 520)
 var line: Array = [
 	{"k": "tower", "height": 9.0, "width": 3.0},
 	{"k": "run", "len": 10.0},
-	{"k": "double", "name": "Opener", "height": 6.0, "angle": 42.0, "gap": 12.0, "land_height": 7.5, "land_angle": 38.0, "deck": 6.0, "width": 3.5},
+	{"k": "double", "name": "Opener", "fixed": true, "height": 6.0, "angle": 42.0, "gap": 12.0, "land_height": 7.5, "land_angle": 38.0, "deck": 6.0, "width": 3.5},
 	{"k": "steepen", "len": 16.0, "drop": 2.5},
-	{"k": "double", "name": "Big Step", "height": 6.5, "angle": 43.0, "gap": 16.0, "land_height": 8.0, "land_angle": 38.0, "deck": 8.0, "width": 3.5},
+	{"k": "double", "name": "Big Step", "fixed": true, "height": 6.5, "angle": 43.0, "gap": 22.0, "land_height": 8.0, "land_angle": 38.0, "deck": 8.0, "width": 3.5},
 	{"k": "run", "len": 16.0},
 	{"k": "drop", "name": "Timber Drop", "height": 6.0, "length": 4.0, "gap": 10.4, "land_height": 3.6, "land_angle": 28.0, "deck": 3.0, "width": 3.0},
 	{"k": "run", "len": 14.0},
