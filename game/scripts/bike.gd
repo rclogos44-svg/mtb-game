@@ -148,6 +148,8 @@ var air_time := 0.0          ## s since both wheels left the ground
 var spin_thrown := false
 var assist_accel := Vector3.ZERO   ## the landing assist's current nudge (m/s^2)
 var _assist_timer := 0.0
+var _land_n := Vector3.ZERO       ## ground normal where the flight is predicted to come down
+var _land_at := -1.0              ## sim_time of that touchdown
 var sliding := false         ## crossed up on the ground: tyres skating sideways (a drift)
 var skid_turn := false       ## full brake + hard steer at speed: rear locked, back swung out
 var slip_angle := 0.0        ## rad between where the bike points and where it's going (on the ground)     ## the rider started this spin off the lip (full speed)
@@ -626,6 +628,14 @@ func _air_control(up_b: Vector3, fwd_b: Vector3, right_b: Vector3) -> void:
 	var aim := v.normalized()
 	if hf.length() > 0.3 and hv.length() > 1.0:
 		aim = (hf.normalized() * hv.length() + Vector3.UP * v.y).normalized()
+	# in the last half second the rider spots the landing and matches the
+	# bike to its slope (wheels square to the ground), instead of following
+	# the flight path nose-first into a straight landing
+	var to_land := _land_at - sim_time
+	if landing_assist and _land_at > 0.0 and to_land < 0.5 and to_land > -0.1 and _land_n.y > 0.5 and hv.length() > 1.0:
+		var hd := hv.normalized()
+		var slope_dir := (hd - _land_n * hd.dot(_land_n)).normalized()
+		aim = aim.slerp(slope_dir, clampf(1.0 - to_land / 0.5, 0.0, 1.0)).normalized()
 	if v.length() > 2.0 and up_b.dot(Vector3.UP) > 0.3:
 		var ang := atan2(fwd_b.cross(aim).dot(right_b), fwd_b.dot(aim))
 		var rate := w.dot(right_b)
@@ -781,6 +791,7 @@ func berm_support(dir: float, right_b: Vector3) -> float:
 func _landing_assist(dt: float) -> void:
 	if not landing_assist or air_time < 0.1:
 		assist_accel = Vector3.ZERO
+		_land_at = -1.0
 		return
 	_assist_timer -= dt
 	if _assist_timer <= 0.0:
@@ -818,7 +829,12 @@ func _plan_landing() -> Vector3:
 		p = np
 		vel = nv
 		t += step
-	if hit.is_empty() or t < 0.2:
+	if hit.is_empty():
+		_land_at = -1.0
+		return Vector3.ZERO
+	_land_n = hit["normal"]
+	_land_at = sim_time + t
+	if t < 0.2:
 		return Vector3.ZERO
 	var pos: Vector3 = hit["position"]
 	# how steeply the ground falls away along the line (a landing: 15-45 deg)
@@ -1015,7 +1031,10 @@ func _crash_check(up_b: Vector3, dt: float) -> void:
 	if get_contact_count() > 0:
 		frame_contact_time += dt
 		var on_side := absf(global_transform.basis.x.dot(Vector3.UP)) > sin(deg_to_rad(50.0))
-		if frame_contact_time > 0.15 or on_side or up_b.dot(Vector3.UP) < 0.3:
+		# bottoming out on a hard landing, upright on both wheels, just scrapes
+		# the frame (bash guard, skid plate) and rides on, like a real bike
+		var scrape_ok := 0.6 if (rear.contact and front.contact and up_b.dot(Vector3.UP) > 0.6) else 0.15
+		if frame_contact_time > scrape_ok or on_side or up_b.dot(Vector3.UP) < 0.3:
 			bail("hit the frame")
 			return
 	else:

@@ -320,26 +320,31 @@ Press **8** (on a phone, tap SLOPE) for the slopestyle course: one line down a
 
 | Feature | What it is |
 |---|---|
-| Opener | double, 2.6 m lip at 42°, 14.8 m gap, 5.5 m landing with a 6 m deck (about 51 km/h at the lip) |
-| Big Step | double, 3.0 m lip at 43°, 19.5 m gap, 6.0 m landing with an 8 m deck; the hill steepens before it (about 55 km/h) |
-| Timber Drop | 5.3 m wooden drop deck onto a 3.4 m landing with a 3 m deck |
-| Canyon | double, 3.0 m lip at 44°, 13.7 m gap, 7.0 m landing with a 6 m deck (about 51 km/h) |
-| Sky Deck | 5.8 m wooden drop deck onto a 3.9 m landing with a 3 m deck |
+| Opener | double, 6.0 m lip at 42°, 12 m gap, 7.5 m straight landing at 38° with a 6 m deck (about 44 km/h at the lip) |
+| Big Step | double, 6.5 m lip at 43°, 20.5 m gap, 8.0 m straight landing at 38° with a 12 m deck; the hill steepens before it (about 52 km/h) |
+| Timber Drop | 6.0 m wooden drop deck onto a 3.6 m straight landing at 28° with a 3 m deck |
+| Canyon | double, 6.5 m lip at 44°, 13 m gap, 8.0 m straight landing at 38° with a 6 m deck (about 47 km/h) |
+| Sky Deck | 6.0 m wooden drop deck onto a 3.6 m straight landing at 28° with a 3 m deck |
 | Big Berm | dirt berm, 15 m radius, 2.6 m wall |
 | Wall of Wood | wooden berm, 20 m radius, 3 m wall, turning 70° |
 | Timber Turn | wooden berm, 2.4 m wall |
-| The Big One | double, 3.4 m lip at 45°, 23.4 m gap, 8.0 m landing with a 9 m deck, then a steep run-out to the finish (about 61 km/h) |
+| The Big One | double, 7.0 m lip at 45°, 20.3 m gap, 9.0 m straight landing at 38° with a 9 m deck, then a steep run-out to the finish (about 53 km/h) |
 
 No rollers, just jumps, drops and berms. **Pedal off the tower, keep
 pedalling, pop every lip** and every jump and drop lands on its slope.
 
-There is room for error. Every landing is long (about 10-16 m of slope) and has
-a deck: a table top reaching back from the knuckle toward the takeoff, so a
-jump that comes up short lands on the deck and rolls on instead of casing into
-the back of the landing. Overshoot and you still land on slope. The line is
-checked with four clean rides (full pedal, starting 0.5 m back, pedalling at 70%,
-popping late) plus twelve sloppy ones that hit one jump 12% too fast or 12% too
-slow; all sixteen finish the line.
+Every landing is straight (one even slope from knuckle to foot), with tall
+takeoffs to match. There is room for error: each landing has a deck (a table
+top reaching back from the knuckle toward the takeoff), so a jump that comes
+up short lands on the deck and rolls on. Just before touchdown the rider
+matches the bike to the landing's slope (so a straight landing isn't hit
+nose-first), a hard landing that bottoms out on both wheels only scrapes the
+frame, and the hidden landing assist nudges an overshoot back toward the
+slope. The line is checked with four clean rides (full pedal, starting 0.5 m
+back, pedalling at 70%, popping late) plus twelve sloppy ones that hit one
+jump 12% too fast or 12% too slow: all sixteen ride to the finish. Some touch
+down on a deck or right at a knuckle rather than on the slope, which the
+check still counts as "short".
 
 Berms are built like real ones (see the game brain's berm study): a concave
 face, flat at the trail and near-vertical at the lip, the wall building up

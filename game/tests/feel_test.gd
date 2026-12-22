@@ -146,8 +146,10 @@ func _run(main) -> void:
 				await physics_frame
 				if bike.rear.contact or bike.front.contact:
 					break
-			td[on] = bike.global_position.z
-		check("landing assist does nothing over flat ground", absf(td[true] - td[false]) < 0.05, "moved %.3f m" % (td[true] - td[false]))
+			td[on] = Vector2(bike.linear_velocity.x, bike.linear_velocity.z).length()
+		# (the rider still levels the bike for a flat landing, which is a pitch,
+		# not a push: speed along the ground must be untouched)
+		check("landing assist adds no push over flat ground", absf(td[true] - td[false]) < 0.03, "speed differs %.3f m/s" % (td[true] - td[false]))
 		bike.landing_assist = true
 
 	# --- pumping: pushing into the backside of rollers gains speed; doing
