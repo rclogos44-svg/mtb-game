@@ -11,6 +11,7 @@ var model: Node3D
 var parts := {}
 var rest := {}
 var anim: AnimationPlayer
+var outfit := preload("res://scripts/rider_outfit.gd").new()
 var skel: Skeleton3D
 var arm_bones := []      # [[upperarm, forearm, hand], ...]
 var anim_len := 2.0
@@ -39,6 +40,7 @@ func _ready() -> void:
 		skel = n
 	anim = $Rider.find_child("AnimationPlayer", true, false)
 	if skel:
+		outfit.fit($Rider, skel)
 		for s in ["R", "L"]:
 			var ids := [skel.find_bone("upperarm." + s), skel.find_bone("forearm." + s), skel.find_bone("hand." + s)]
 			if not ids.has(-1):
@@ -241,6 +243,7 @@ func _rider_body(dt: float) -> void:
 	if not (bike.rear.contact or bike.front.contact):
 		extra = Vector3.ZERO                                           # weightless in the air
 	extra = extra.clamp(Vector3(-25, -40, -25), Vector3(25, 40, 25))
+	outfit.step(dt, extra, hip_vel, bike.linear_velocity.length())
 	var target := Vector3.ZERO
 	target.y -= 0.09 * bike.hop_charge                                  # crouch to load a hop...
 	target.z += 0.17 * bike.hop_charge                                  # ...down and back, behind the saddle
@@ -524,6 +527,7 @@ func _end_bail() -> void:
 	if skel:
 		skel.reset_bone_poses()
 	hip_off = Vector3.ZERO
+	outfit.reset()
 	hip_vel = Vector3.ZERO
 	trick = 0.0
 
