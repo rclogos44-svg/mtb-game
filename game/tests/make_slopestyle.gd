@@ -15,13 +15,13 @@ var line: Array = [
 	{"k": "run", "len": 10.0},
 	{"k": "double", "name": "Opener", "fixed": true, "height": 6.0, "angle": 42.0, "gap": 12.0, "land_height": 7.5, "land_angle": 38.0, "deck": 6.0, "width": 3.5},
 	{"k": "steepen", "len": 16.0, "drop": 2.5},
-	{"k": "double", "name": "Big Step", "fixed": true, "height": 6.5, "angle": 43.0, "gap": 22.0, "land_height": 8.0, "land_angle": 38.0, "deck": 8.0, "width": 3.5},
+	{"k": "double", "name": "Big Step", "fixed": true, "height": 6.5, "angle": 43.0, "gap": 20.5, "land_height": 8.0, "land_angle": 38.0, "deck": 12.0, "width": 3.5},
 	{"k": "run", "len": 16.0},
-	{"k": "drop", "name": "Timber Drop", "height": 6.0, "length": 4.0, "gap": 10.4, "land_height": 3.6, "land_angle": 28.0, "deck": 3.0, "width": 3.0},
+	{"k": "drop", "name": "Timber Drop", "height": 6.0, "length": 4.0, "gap": 10.62, "land_height": 3.6, "land_angle": 28.0, "deck": 3.0, "width": 3.0},
 	{"k": "run", "len": 14.0},
 	{"k": "double", "name": "Canyon", "height": 6.5, "angle": 44.0, "gap": 13.0, "land_height": 8.0, "land_angle": 38.0, "deck": 6.0, "width": 3.5},
 	{"k": "run", "len": 12.0},
-	{"k": "drop", "name": "Sky Deck", "height": 6.0, "length": 5.0, "gap": 9.4, "land_height": 3.6, "land_angle": 28.0, "deck": 3.0, "width": 3.0},
+	{"k": "drop", "name": "Sky Deck", "height": 6.0, "length": 5.0, "gap": 12.46, "land_height": 3.6, "land_angle": 28.0, "deck": 3.0, "width": 3.0},
 	{"k": "run", "len": 14.0},
 	{"k": "berm", "name": "Big Berm", "radius": 15.0, "turn": 35.0, "bank": 50.0, "height": 2.6, "width": 2.0},
 	{"k": "run", "len": 22.0},
@@ -29,7 +29,7 @@ var line: Array = [
 	{"k": "run", "len": 14.0},
 	{"k": "wood_berm", "name": "Timber Turn", "radius": 15.0, "turn": 35.0, "bank": 50.0, "height": 2.4, "width": 2.0},
 	{"k": "run", "len": 34.0},
-	{"k": "double", "name": "The Big One", "height": 7.0, "angle": 45.0, "gap": 18.0, "land_height": 9.0, "land_angle": 38.0, "deck": 9.0, "width": 4.0},
+	{"k": "double", "name": "The Big One", "height": 7.0, "angle": 45.0, "gap": 20.33, "land_height": 9.0, "land_angle": 38.0, "deck": 9.0, "width": 4.0},
 	{"k": "steepen", "len": 18.0, "drop": 3.0},
 	{"k": "finish"},
 ]
@@ -192,6 +192,9 @@ func ride(m: BuilderMap, shift := 0.0, pedal := 1.0, hop := 6.0, kick := 1.0, ki
 	while g.running and f < 40000:
 		await process_frame
 		f += 1
+		# NO_ASSIST=1 rides with the landing assist off (to compare)
+		if g.bike and OS.get_environment("NO_ASSIST") != "":
+			g.bike.landing_assist = false
 		if g.bike and not g.bike.bailed and Vector2(g.bike.global_position.x - end_g.x, g.bike.global_position.z - end_g.z).length() < 3.0:
 			reached = true
 		if kick != 1.0 and g.bike:
@@ -305,7 +308,11 @@ func _run() -> void:
 		# SLOPPY_ONLY="4:0.88,6:1.12" (jump number:speed) rides just those
 		# mistakes and skips the clean rides
 		var only := OS.get_environment("SLOPPY_ONLY")
+		# VARIANT_ONLY=2 rides just that clean ride (index into VARIANTS) and no mistakes
+		var vonly := OS.get_environment("VARIANT_ONLY")
 		for v in (VARIANTS if only == "" else []):
+			if vonly != "" and VARIANTS.find(v) != int(vonly):
+				continue
 			var r0 := await ride(m0, v[0], v[1], v[2])
 			bad += 0 if r0["status"] == "finished" and r0["reached_end"] else 1
 			print("ride: start %+.1f m, pedal %.2f, pop from %.1f m: %s %s  lips %s" % [v[0], v[1], v[2], r0["status"], r0["why"], r0["lips"].map(func(x): return roundi(x["kmh"]))])
@@ -322,7 +329,7 @@ func _run() -> void:
 		for p in m0.pieces:
 			if p["type"] in ["double", "drop_deck"]:
 				n_lips += 1
-		for li in n_lips:
+		for li in (n_lips if vonly == "" else 0):
 			for k in SLOPPY:
 				if only != "" and not ("%d:%s" % [li + 1, str(k)]) in only.split(","):
 					continue

@@ -36,6 +36,8 @@ const LATE_SPIN_RATE := 1.1       # ...and tops out at this many rad/s (nothing 
 const MAX_FLIP_RATE := 4.5
 const ASSIST_MAX := 1.0           # m/s^2: most the landing assist ever nudges the flight (about drag's size)
 const ASSIST_REACH := 4.0         # m along the flight line it looks for a better spot to land
+const ASSIST_FLAT := deg_to_rad(8.0)    # ground falling away less than this is "flat": a bad place to land a jump
+const ASSIST_SLOPE := deg_to_rad(15.0)  # ...and more than this is a landing worth aiming for
 const SLIDE_START := deg_to_rad(14.0)  # tyres pointing this far off the way you're going: they've let go
 const SLIDE_END := deg_to_rad(4.0)     # ...and bite again once lined back up within this
 const SLIDE_GRIP := 0.6           # share of full grip a sliding tyre still gives (it scrubs, it doesn't stop you dead)
@@ -772,9 +774,9 @@ func berm_support(dir: float, right_b: Vector3) -> float:
 
 
 ## Landing assist: a very gentle, hidden help. While flying, it predicts where
-## the wheels come down; if that's a bad spot (flat ground or a knuckle the
-## flight is coming down far steeper than) and a proper landing slope is a few
-## metres along the line, it nudges the flight toward it, by no more than
+## the wheels come down; if that's flat (the flat past a landing, or a deck or
+## table top) and a proper landing slope is a few metres along the line, it
+## nudges the flight toward it, by no more than
 ## ASSIST_MAX (about as much as air drag), so it never feels like a tractor beam.
 func _landing_assist(dt: float) -> void:
 	if not landing_assist or air_time < 0.1:
@@ -819,37 +821,32 @@ func _plan_landing() -> Vector3:
 	if hit.is_empty() or t < 0.2:
 		return Vector3.ZERO
 	var pos: Vector3 = hit["position"]
-	# how steeply the flight comes down vs how steeply the ground falls away
-	var fall := atan2(-vel.y, hv.length())
-	var fit := func(n: Vector3) -> float:
-		return absf(fall - asin(clampf(n.dot(h), -1.0, 1.0)))
-	var here: float = fit.call(hit["normal"])
+	# how steeply the ground falls away along the line (a landing: 15-45 deg)
+	var fall_away := func(n: Vector3) -> float:
+		return asin(clampf(n.dot(h), -1.0, 1.0))
+	var here: float = fall_away.call(hit["normal"])
 	# coming down on the very bottom edge of a landing is as harsh as the flat
-	# beyond it: the ground a metre on has to suit the landing too
+	# beyond it: the ground a metre on has to be landing too
 	var on := _ray(pos + h * 1.0 + Vector3.UP * 4.0, pos + h * 1.0 + Vector3.DOWN * 4.0)
 	if not on.is_empty():
-		here = maxf(here, fit.call(on["normal"]))
-	if here < deg_to_rad(15.0):
-		return Vector3.ZERO                       # already coming down on a fine landing
+		here = minf(here, fall_away.call(on["normal"]))
+	if here > ASSIST_FLAT:
+		return Vector3.ZERO                       # coming down on a landing: leave it alone
+	# the nearest proper landing slope along the line, a metre onto it
 	var best_d := 0.0
-	var best := here
-	var good := {}
+	var steep := {}
 	var d := -ASSIST_REACH
 	while d <= ASSIST_REACH + 0.01:
 		var c := pos + h * d
 		var g := _ray(c + Vector3.UP * 6.0, c + Vector3.DOWN * 6.0)
-		if not g.is_empty() and g["normal"].y > 0.5:
-			var e: float = fit.call(g["normal"])
-			good[snappedf(d, 0.5)] = e
-			if e + 0.03 * absf(d) < best + 0.03 * absf(best_d):
-				best = e
-				best_d = d
+		steep[snappedf(d, 0.5)] = not g.is_empty() and g["normal"].y > 0.5 and fall_away.call(g["normal"]) > ASSIST_SLOPE
+		if steep[snappedf(d, 0.5)] and (best_d == 0.0 or absf(d) < absf(best_d)):
+			best_d = d
 		d += 0.5
-	if best_d == 0.0 or here - best < deg_to_rad(8.0):
-		return Vector3.ZERO
-	# aim a little way onto the slope, not for its very edge
+	if best_d == 0.0:
+		return Vector3.ZERO                       # nothing to aim for (plain flat ground)
 	var deeper := snappedf(best_d + signf(best_d), 0.5)
-	if good.has(deeper) and good[deeper] < best + deg_to_rad(5.0):
+	if steep.get(deeper, false):
 		best_d = deeper
 	var a := clampf(2.0 * best_d / (t * t), -ASSIST_MAX, ASSIST_MAX)
 	return h * a
