@@ -139,8 +139,8 @@ flat-out overshoots to the bottom, like a real tabletop.
   the bike down, about one extra body weight for one 0.4 s stroke) and let go up the next face (the legs
   bend and unweight it). Timed right it holds or gains speed through a roller line where coasting loses
   over half of it; pushing on the faces instead slows you. A rider still pumps a big jump's landing by instinct.
-* **Landing assist**: hidden and gentle. In the air it predicts where you'll touch down; if that's the flat
-  past a landing or a knuckle, and a proper landing slope is within 4 m along the line, it nudges the
+* **Landing assist**: hidden and gentle. In the air it predicts where you'll touch down; if that's flat
+  ground (the flat past a landing, or a deck), and a proper landing slope is within 4 m along the line, it nudges the
   flight toward it by at most 1 m/s² (about the size of air drag). It does nothing over flat ground or when
   you're already coming down on a good landing.
 * **Turning in a wheelie**: steer while on the back wheel and the rider
