@@ -134,7 +134,7 @@ func _bind_inputs() -> void:
 		"tilt_back": [KEY_DOWN], "tilt_forward": [KEY_UP],
 		"steer_left": [KEY_A, KEY_LEFT], "steer_right": [KEY_D, KEY_RIGHT],
 		"hop": [KEY_SPACE], "pump": [KEY_SHIFT, KEY_E], "reset": [KEY_R], "camera": [KEY_C], "slowmo": [KEY_T],
-		"stunt": [], "cycle_move": [], "switch_line": [],
+		"stunt": [KEY_F], "cycle_move": [], "switch_line": [],
 		"goto_park": [KEY_1, KEY_P], "builder": [KEY_B],
 	}
 	# the phone joystick pushed up: pedals on the ground, frontflip in the air (bike.gd)

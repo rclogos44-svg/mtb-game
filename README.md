@@ -9,7 +9,7 @@ Three connected downhill lines share a wooden start and finish. Each has 14 main
 | Green • POP | Tap HOP, Space or A when the countdown says TAP HOP, ideally 15–30 m before the lip. ARMED confirms that the rider will load the suspension and release on the lip. |
 | Red • ROLL | Keep riding without hopping. Keep your speed through the takeoff. |
 
-The straight landing faces ease into curved runouts. A short landing against the front of a green gap causes a bail. Landing assist still helps match pitch. Line Guide steers through bends when you release steering and regulates approach speed while pedalling. Switch it off in Ride Menu for manual runs. Use LINE or the menu at the start and when TRANSFER OPEN appears.
+The straight landing faces ease into curved runouts. A short landing against the front of a green gap causes a bail. Landing assist still helps match pitch. Line Guide steers through bends when you release steering and regulates approach speed while pedalling. Switch it off in Ride Menu for manual runs. Steer across to another line directly. The guide yields during the crossing and picks up the new line, including after a diagonal landing. For an assisted switch, use LINE or the menu at the start or when TRANSFER OPEN appears.
 
 ### Session controls
 
@@ -17,7 +17,7 @@ The straight landing faces ease into curved runouts. A short landing against the
 |---|---|---|
 | LINE or Ride Menu | 2 / 3 / 4 | Flow, Pro or Freeride |
 | NEXT | Q | Select the next trick |
-| TRICK | F | Do the selected trick in the air. Link moves before a clean landing for bonus points. |
+| TRICK | F | Tap in the air for a trick. Hold with Whip selected to extend the turndown. Release to bring the bike back, or keep holding for automatic recovery before landing. |
 | Ride Menu | Esc | Pause, pick kit colors, select a trick or toggle Line Guide |
 | Set Marker / Retry Marker | M / V | Save a grounded approach with its speed and gear, then retry it |
 | From Start | 1 / P | Clear the marker and score |
@@ -128,6 +128,8 @@ for lane in 0 1 2; do
 done
 LANE=1 SKIP=1 godot --headless --path game --fixed-fps 120 -s tests/redpine.gd -- --touch
 godot --headless --path game --fixed-fps 120 -s tests/session_test.gd -- --touch
+godot --headless --path game --fixed-fps 120 -s tests/whip_transfer.gd -- --touch
+RELEASE=early godot --headless --path game --fixed-fps 120 -s tests/whip_transfer.gd -- --touch
 godot --headless --path game --fixed-fps 120 -s tests/touch_test.gd -- --touch
 ```
 

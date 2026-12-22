@@ -33,9 +33,10 @@ var guide := true
 var queued := -1
 var last_hop := false
 var changed_at := -100.0
+var steering_grace := 0.0
+var manual_crossing := false
 var old_lane := 1
 var launch := -1
-var launch_line := -1
 var data_only := false
 var courses := []
 var current := 0
@@ -201,7 +202,32 @@ func _section(i: int) -> void:
 	add_child(mi)
 	mi.create_trimesh_collision()
 
-func ride(b: Bike,_dt: float) -> void:
+# The selected line is a navigation target, never a tether. Manual steering
+# cancels a menu transfer. Follow the physical lane once the bike crosses.
+func _track_transfer(b: Bike,u: float,dt: float,grounded: bool) -> void:
+	if grounded and absf(b.in_steer)>=0.025:
+		changed_at = -100.0
+		manual_crossing = true
+		steering_grace = 0.65
+	elif grounded:
+		steering_grace = maxf(0,steering_grace-dt)
+	if u < 24 or u > FINISH-40 or b.bailed: return
+	if u>=changed_at and u<changed_at+68: return
+	var nearest := on_line
+	if u<65 and manual_crossing:
+		nearest = clampi(roundi((b.position.x-center(u))/(WIDTH*smoothstep(4,88,u)))+1,0,2)
+	var offset := absf(b.position.x-lane_x(u,lane))
+	var distance := absf(b.position.x-lane_x(u,nearest))
+	if nearest!=lane and distance+0.35<offset and (manual_crossing or grounded or not guide):
+		lane = nearest
+		queued = -1
+		steering_grace = minf(steering_grace,0.16)
+		manual_crossing = false
+		say(NAMES[lane]+"   /   TRANSFER")
+	elif grounded and steering_grace<=0 and offset<2.0:
+		manual_crossing = false
+
+func ride(b: Bike,dt: float) -> void:
 	var u := -b.position.z
 	if u < -16 or u > FINISH+90 or absf(b.position.x-center(u))>42: return
 	current = index_at(u)
@@ -212,13 +238,15 @@ func ride(b: Bike,_dt: float) -> void:
 	# a marked gap is a case even if the shock could bounce the bike over.
 	if b.sim_time < 0.05 or b.bailed:
 		changed_at = -100.0
+		manual_crossing = false
+		steering_grace = 0
 		launch = -1
 		queued = -1
+	_track_transfer(b,u,dt,grounded)
 	if not grounded and countdown < -1 and countdown > -4 and b.air_time > 0.025:
 		launch = current
-		launch_line = on_line
 	if grounded and launch >= 0:
-		var feature: Array = SPECS[ROUTES[launch_line][launch]]
+		var feature: Array = SPECS[ROUTES[on_line][launch]]
 		if feature[5] and u < lip(launch) + feature[2] - 0.15 and u > lip(launch)+4:
 			b.bail("short on POP gap")
 			say("SHORT    /    TAP HOP ON GREEN")
@@ -236,7 +264,7 @@ func ride(b: Bike,_dt: float) -> void:
 				b.apply_central_impulse(Vector3.UP*b.mass*b.hop_charge*0.68)
 			queued = -1
 	if not grounded or b.bailed: return
-	if guide and absf(b.in_steer)<0.025 and speed>2.0 and -b.linear_velocity.z>1.0:
+	if guide and steering_grace<=0 and absf(b.in_steer)<0.025 and speed>2.0 and -b.linear_velocity.z>1.0:
 		var look := clampf(speed*0.77,5,15)
 		var goal := lane_x(u+look,lane)
 		if u>=changed_at and u<changed_at+68.0:
@@ -244,7 +272,12 @@ func ride(b: Bike,_dt: float) -> void:
 		var dx := goal-b.position.x
 		var heading := -b.global_basis.z
 		var err := atan2(heading.x,-heading.z)-atan2(dx,look)
-		b.in_steer = clampf(2.2*err*speed*speed/(look*8.2),-1,1)
+		# When coasting diagonally between lines, let the rider finish
+		# crossing before steering assistance comes back in.
+		var lateral := b.linear_velocity.x + b.linear_velocity.z*(lane_x(u+1,lane)-lane_x(u,lane))
+		var offset := b.position.x-lane_x(u,lane)
+		if not (manual_crossing and offset*lateral>0.3 and absf(lateral)>0.55):
+			b.in_steer = clampf(2.2*err*speed*speed/(look*8.2),-1,1)
 	if guide and pedal>0.4 and b.in_brake<0.05 and countdown>11.3 and countdown<70:
 		var f := b.linear_velocity.normalized()
 		b.apply_central_force(f*b.mass*clampf((18.1-speed)*4.0,-5,3.4))
@@ -253,6 +286,8 @@ func select_line(n: int) -> void:
 	if not bike: return
 	var u := -bike.position.z
 	if u < 27 or zone(u):
+		manual_crossing = false
+		steering_grace = 0
 		old_lane = lane
 		changed_at = u if u>=27 else -100.0
 		lane = clampi(n,0,2)

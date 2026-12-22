@@ -318,10 +318,26 @@ func _rider_body(dt: float) -> void:
 	# skeleton space is the bike model's space (both sit at the Visual origin)
 	var local_off := Vector3(hip_off.x, hip_off.y, hip_off.z + maxf(-hip_off.y, 0.0) * 0.5)
 	hp.origin += local_off + style.hips()
+	var whip := style.whipping()
+	var sweep := style.kick*style.side if whip else 0.0
+	var drop := style.dip*style.side if whip else 0.0
+	if whip:
+		hp.basis = Basis(Vector3.UP,0.70*sweep)*Basis(Vector3.FORWARD,0.28*drop)*hp.basis
 	skel.set_bone_global_pose(hips_bone, hp)
 	var D := Transform3D.IDENTITY
 	if parts.has("Steer"):
 		D = parts["Steer"].transform * (rest["Steer"] as Transform3D).affine_inverse()
+	if whip:
+		# Keep the pelvis inside the reach of both legs throughout the
+		# crank stroke. Feet stay on their own moving pedals.
+		for i in leg_bones.size():
+			var ids: Array = leg_bones[i]
+			var root := skel.get_bone_global_pose(ids[0]).origin
+			var knee := skel.get_bone_global_pose(ids[1]).origin
+			var reach := root.distance_to(knee)+knee.distance_to(feet[i].origin)
+			var delta: Vector3 = model.transform*feet[i].origin-root
+			hp.origin += delta-delta.limit_length(reach*0.988)
+			skel.set_bone_global_pose(hips_bone,hp)
 	# --- chest rounds and the head spots: thrown back to find the landing in a
 	# backflip, tucked in a frontflip, turned into a spin
 	if chest_bone >= 0 and trick > 0.01:
@@ -343,7 +359,10 @@ func _rider_body(dt: float) -> void:
 		# shoulders lead a spin; the chest drops toward the bars in a tuck
 		var lay_s := trick * maxf(trick_pitch, 0.0)
 		var twist := Basis(Vector3.UP, bike.bar_angle * 0.6 + 0.45 * trick_soft * trick_amp * trick_spin) * Basis(Vector3.BACK, 0.2 * corner)
+		if whip:
+			twist = Basis(Vector3.UP,0.04*sweep)*Basis(Vector3.FORWARD,-0.15*drop)*twist
 		var fold := clampf(hip_off.y * 0.8, -0.2, 0.05) - 0.25 * maxf(trick_soft - lay_s, 0.0) * trick_amp + 0.12 * lay_s - 0.16 * attack
+		if whip: fold -= 0.20*style.dip
 		for k in 16:
 			var sp := sp0
 			sp.basis = (twist * Basis(Vector3.RIGHT, fold) * sp0.basis).orthonormalized()
@@ -356,11 +375,16 @@ func _rider_body(dt: float) -> void:
 				var wr := skel.get_bone_global_pose(ids[2]).origin
 				var reach := sh.distance_to(el) + el.distance_to(wr)
 				var h: Transform3D = hands[i]
-				worst = maxf(worst, sh.distance_to(D * h.origin) / reach)
+				var wrist := model.transform*D*h.origin if whip else D*h.origin
+				worst = maxf(worst, sh.distance_to(wrist) / reach)
 			if worst < 0.97 or fold < -0.9:
 				break
 			fold -= 0.07
 
+	if whip and head_bone>=0:
+		var head := skel.get_bone_global_pose(head_bone)
+		head.basis = Basis(Vector3.UP,-0.74*sweep)*Basis(Vector3.RIGHT,0.17*style.dip)*head.basis
+		skel.set_bone_global_pose(head_bone,head)
 	# --- legs: feet back onto the pedals
 	foot_miss = 0.0
 	for i in leg_bones.size():
@@ -369,6 +393,10 @@ func _rider_body(dt: float) -> void:
 		# standing leg can't flip its knee from frame to frame
 		var hip_x := skel.get_bone_global_pose(leg_bones[i][0]).origin.x
 		var knee_dir := Vector3(signf(hip_x) * (0.12 + 0.35 * trick_soft * trick_amp * (1.0 - maxf(trick_pitch, 0.0))), 0.0, -1.0)   # knees splay a little in a tuck
+		if whip:
+			knee_dir = Basis(Vector3.UP,0.77*sweep)*knee_dir
+			knee_dir.x += signf(hip_x-hp.origin.x)*0.35*style.dip
+			knee_dir.y += 0.33*drop*signf(hip_x-hp.origin.x)
 		foot_miss = maxf(foot_miss, _two_bone(leg_bones[i], f.origin, f.basis, knee_dir, 1.0))
 	# --- arms: hands onto the grips, which turn with the steering
 	hand_miss = 0.0
@@ -376,8 +404,11 @@ func _rider_body(dt: float) -> void:
 		var h: Transform3D = hands[i]
 		var sh_x := skel.get_bone_global_pose(arm_bones[i][0]).origin.x
 		var elbow_dir := Vector3(signf(sh_x) * (0.8 + 0.5 * attack), 0.0, 0.6)    # elbows out and back (wider when sprinting)
+		if whip:
+			elbow_dir.y = 0.72*drop*signf(sh_x-hp.origin.x)
+			elbow_dir.z += 0.4*signf(sh_x-hp.origin.x)*sweep
 		var grip := style.hand(h,model.transform*D)
-		hand_miss = maxf(hand_miss, _two_bone(arm_bones[i], grip.origin, grip.basis, elbow_dir, 0.5))
+		hand_miss = maxf(hand_miss, _two_bone(arm_bones[i], grip.origin, grip.basis, elbow_dir, 0.5 + 0.38*absf(drop)))
 
 
 ## Two-bone IK in skeleton space: bend a-b-c so c lands on `target`, keeping the
