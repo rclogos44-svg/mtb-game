@@ -11,6 +11,7 @@ var model: Node3D
 var parts := {}
 var rest := {}
 var anim: AnimationPlayer
+var style := preload("res://scripts/air_style.gd").new()
 var outfit := preload("res://scripts/rider_outfit.gd").new()
 var skel: Skeleton3D
 var arm_bones := []      # [[upperarm, forearm, hand], ...]
@@ -91,6 +92,7 @@ func _physics_process(dt: float) -> void:
 	# on the physics tick, so the bike's interpolation carries every part smoothly
 	if bike == null or bike.linkage == null:
 		return
+	style.step(bike,dt,model,Vector3(0,1,-0.22))
 	_rear()
 	_front()
 	_drivetrain(dt)
@@ -141,7 +143,7 @@ func _rear() -> void:
 func _front() -> void:
 	if parts.has("Steer"):
 		var t: Transform3D = rest["Steer"]
-		t.basis = t.basis * Basis(Vector3.UP, bike.bar_angle)
+		t.basis = t.basis * Basis(Vector3.UP, bike.bar_angle + style.spin_bar - (TAU*smoothstep(0,1,style.progress) if style.active==4 else 0.0))
 		parts["Steer"].transform = t
 	if parts.has("ForkLower"):
 		var t2: Transform3D = rest["ForkLower"]
@@ -315,7 +317,7 @@ func _rider_body(dt: float) -> void:
 	var hp := skel.get_bone_global_pose(hips_bone)
 	# skeleton space is the bike model's space (both sit at the Visual origin)
 	var local_off := Vector3(hip_off.x, hip_off.y, hip_off.z + maxf(-hip_off.y, 0.0) * 0.5)
-	hp.origin += local_off
+	hp.origin += local_off + style.hips()
 	skel.set_bone_global_pose(hips_bone, hp)
 	var D := Transform3D.IDENTITY
 	if parts.has("Steer"):
@@ -362,7 +364,7 @@ func _rider_body(dt: float) -> void:
 	# --- legs: feet back onto the pedals
 	foot_miss = 0.0
 	for i in leg_bones.size():
-		var f: Transform3D = feet[i]
+		var f: Transform3D = style.foot(feet[i],model.transform)
 		# knees always point forward (and a touch out), so a nearly straight
 		# standing leg can't flip its knee from frame to frame
 		var hip_x := skel.get_bone_global_pose(leg_bones[i][0]).origin.x
@@ -374,7 +376,8 @@ func _rider_body(dt: float) -> void:
 		var h: Transform3D = hands[i]
 		var sh_x := skel.get_bone_global_pose(arm_bones[i][0]).origin.x
 		var elbow_dir := Vector3(signf(sh_x) * (0.8 + 0.5 * attack), 0.0, 0.6)    # elbows out and back (wider when sprinting)
-		hand_miss = maxf(hand_miss, _two_bone(arm_bones[i], D * h.origin, D.basis * h.basis, elbow_dir, 0.5))
+		var grip := style.hand(h,model.transform*D)
+		hand_miss = maxf(hand_miss, _two_bone(arm_bones[i], grip.origin, grip.basis, elbow_dir, 0.5))
 
 
 ## Two-bone IK in skeleton space: bend a-b-c so c lands on `target`, keeping the
@@ -438,6 +441,9 @@ func _chain(name: String, a2: Vector2, b2: Vector2) -> void:
 	var basis := Basis.looking_at(d.normalized(), Vector3.RIGHT.cross(d.normalized()).normalized())
 	basis.z *= d.length()
 	parts[name].transform = Transform3D(basis, a)
+	if name == "ChainBot":
+		var slack := clampf(absf(bike.rear.s_vel)*0.006,0,0.014)
+		parts[name].position.y -= slack*(0.5+0.5*sin(bike.sim_time*52.0))
 
 
 # ------------------------------------------------------------------ bails

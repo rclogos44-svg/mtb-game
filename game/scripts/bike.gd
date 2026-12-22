@@ -123,6 +123,8 @@ var frame_contact_time := 0.0
 signal bailed_signal(velocity: Vector3)
 signal unbailed_signal
 ## Set to a Callable(bike, time) -> Dictionary to drive the bike without input (tests).
+var course: Node
+var restart_motion := {}
 var autopilot: Callable
 var landing_assist := true  ## gently steer the flight toward the landing slope
 var in_pump := 0.0          ## 0..1: rider pushing the bike down into the ground
@@ -275,6 +277,7 @@ func _free_extension_speed(w: Wheel, is_rear: bool) -> float:
 func _physics_process(dt: float) -> void:
 	sim_time += dt
 	_read_input()
+	if course: course.ride(self,dt)
 	var xf := global_transform
 	var up_b := xf.basis.y
 	var right_b := xf.basis.x
@@ -1117,6 +1120,16 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 			bailed = false
 			unbailed_signal.emit()
 		_reset_pending = false
+		if course:
+			course.queued = -1
+			if not restart_motion.is_empty():
+				state.linear_velocity = restart_motion.v
+				gear = restart_motion.gear
+				front.omega = restart_motion.rpm.x
+				rear.omega = restart_motion.rpm.y
+				course.lane = restart_motion.lane
+				get_node("Visual").style.total = restart_motion.score
+				restart_motion = {}
 
 
 func _read_input() -> void:

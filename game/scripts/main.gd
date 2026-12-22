@@ -22,6 +22,7 @@ func _ready() -> void:
 	bike = make_bike(Transform3D(Basis(), Vector3(0, 0.05, 0)))
 	add_child(bike)
 	park.bike = bike
+	bike.course = park
 	cam = Node3D.new()
 	cam.set_script(CameraScript)
 	cam.name = "CameraRig"
@@ -46,6 +47,9 @@ func _ready() -> void:
 		add_child(tc)
 		# phones: lighter shadows so it keeps a steady frame rate
 		RenderingServer.directional_shadow_atlas_set_size(2048, true)
+	var session := preload("res://scripts/ride_session.gd").new()
+	session.name = "RideSession"
+	add_child(session)
 
 
 ## Phones and tablets (or --touch on the command line, for testing).
@@ -71,7 +75,7 @@ func _process(_dt: float) -> void:
 		return
 	if hud.map == null:
 		hud.map = park
-	if bike.position.y < -95:
+	if bike.position.y < -330:
 		bike.reset_bike()
 
 
@@ -130,6 +134,7 @@ func _bind_inputs() -> void:
 		"tilt_back": [KEY_DOWN], "tilt_forward": [KEY_UP],
 		"steer_left": [KEY_A, KEY_LEFT], "steer_right": [KEY_D, KEY_RIGHT],
 		"hop": [KEY_SPACE], "pump": [KEY_SHIFT, KEY_E], "reset": [KEY_R], "camera": [KEY_C], "slowmo": [KEY_T],
+		"stunt": [], "cycle_move": [], "switch_line": [],
 		"goto_park": [KEY_1, KEY_P], "builder": [KEY_B],
 	}
 	# the phone joystick pushed up: pedals on the ground, frontflip in the air (bike.gd)

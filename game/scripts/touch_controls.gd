@@ -49,6 +49,9 @@ func _ready() -> void:
 	_add("brake", "brake", 98.0, "circle", "BRAKE", true)
 	_add("hop", "hop", 98.0, "circle", "HOP", true)
 	_add("pump", "pump", 86.0, "circle", "PUMP", true)
+	_add("stunt", "stunt", 81.0, "circle", "TRICK", false)
+	_add("cycle", "cycle_move", 0, "pill", "NEXT", false)
+	_add("line", "switch_line", 0, "pill", "LINE", false)
 	for b in [["cam", "camera", "CAM"], ["reset", "reset", "RESET"]]:
 		_add(b[0], b[1], 0.0, "pill", b[2], false)
 	get_viewport().size_changed.connect(_layout)
@@ -66,6 +69,9 @@ func _layout() -> void:
 	_place("brake", Vector2(w - MARGIN - 400.0, h - MARGIN - 105.0))
 	_place("hop", Vector2(w - MARGIN - 175.0, h - MARGIN - 420.0))
 	_place("pump", Vector2(w - MARGIN - 410.0, h - MARGIN - 330.0))
+	_place("stunt",Vector2(w-MARGIN-410,h-MARGIN-575))
+	_place("cycle",Vector2(w-MARGIN-170,h-MARGIN-585))
+	_place("line",Vector2(475,72))
 	# map buttons in a row along the top, clear of the speed panel (top left, to x ~410)
 	var x := w - MARGIN - 53.0
 	var gap := clampf((x - 480.0) / 7.0, 110.0, 170.0)
@@ -194,3 +200,9 @@ static func _texture(size: Vector2, kind: String, pressed: bool) -> ImageTexture
 					col = Color(1, 1, 1, 0.95 if pressed else 0.8)
 			img.set_pixel(x, y, col)
 	return ImageTexture.create_from_image(img)
+
+func release_controls() -> void:
+	_finger = -1
+	_move(_base)
+	stick.position = _home
+	for b in buttons.values(): Input.action_release(b.action)

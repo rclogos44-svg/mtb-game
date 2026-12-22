@@ -50,7 +50,7 @@ func _ready() -> void:
 		vb.add_child(row)
 		bars[k] = pb
 	help = Label.new()
-	help.text = "W pedal   S brake   A/D or Left/Right steer (spin in the air)   Down: wheelie / backflip   Up: frontflip   Space hop   Shift/E pump\nR reset   B map builder   1 / P restart park   C camera   T slow-mo   right-drag look   wheel zoom"
+	help.text = "W pedal   S brake   A/D or Left/Right steer (spin in the air)   Down: wheelie / backflip   Up: frontflip   Space hop   Shift/E pump\nR reset   B map builder   1 start   2–4 line   F trick   Q next   M mark   V retry   L replay   Esc menu   C camera   T slow-mo   right-drag look   wheel zoom"
 	help.add_theme_font_size_override("font_size", 13)
 	help.modulate = Color(1, 1, 1, 0.8)
 	help.anchor_top = 1.0
@@ -70,7 +70,7 @@ func _ready() -> void:
 	bail_label.visible = false
 	add_child(bail_label)
 	timer_label = Label.new()
-	timer_label.add_theme_font_size_override("font_size", 44 if compact else 34)
+	timer_label.add_theme_font_size_override("font_size", 33 if compact else 30)
 	timer_label.add_theme_color_override("font_outline_color", Color(0.1, 0.08, 0.06))
 	timer_label.add_theme_constant_override("outline_size", 10)
 	timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -97,6 +97,7 @@ func _process(_dt: float) -> void:
 	var tt: String = map.timer_text() if map != null else ""
 	timer_label.visible = tt != ""
 	timer_label.text = tt
+	timer_label.modulate = (Color("6cff92") if map.cue() else Color("ff7268")) if map and map.countdown>0 and map.countdown<=48 else Color.WHITE
 	timer_label.size = Vector2(vs.x, 60)
 	timer_label.position = Vector2(0, 110 if compact else 18)
 	if bike.bailed:

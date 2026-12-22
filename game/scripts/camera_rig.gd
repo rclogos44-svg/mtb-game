@@ -4,7 +4,7 @@ extends Node3D
 
 @export var target_path: NodePath
 
-enum Mode { CHASE, SIDE, ORBIT }
+enum Mode { CHASE, SIDE, ORBIT, HELMET }
 var mode := Mode.CHASE
 var cam: Camera3D
 var target: Node3D
@@ -43,7 +43,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			dist = minf(12.0, dist * 1.1)
 	if e.is_action_pressed("camera"):
-		mode = (mode + 1) % 3 as Mode
+		mode = (mode + 1) % 4 as Mode
 		yaw = 0.0
 	if e.is_action_pressed("slowmo"):
 		Engine.time_scale = 0.25 if Engine.time_scale > 0.5 else 1.0
@@ -54,7 +54,16 @@ func _process(dt: float) -> void:
 		target = get_node_or_null(target_path)
 		if target == null:
 			return
-	var rs := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+	var first: bool = mode == Mode.HELMET and target is Bike and not target.bailed
+	var speed: float = target.linear_velocity.length() if target is Bike else 0.0
+	cam.fov = lerpf(cam.fov,(78.0 if first else 60.0)+minf(12.0,speed*0.56),1.0-exp(-4*dt))
+	cam.set_cull_mask_value(19,not first)
+	if first:
+		var vis = target.get_node_or_null("Visual")
+		if vis and vis.skel and vis.head_bone >= 0:
+			var head: Vector3 = vis.skel.global_transform*vis.skel.get_bone_global_pose(vis.head_bone).origin
+			cam.global_transform = Transform3D(target.global_basis*Basis(Vector3.RIGHT,-0.23),head+target.global_basis*Vector3(0,0.10,-0.145))
+			return
 	var t := target.global_transform
 	var fwd := -t.basis.z
 	fwd.y = 0.0

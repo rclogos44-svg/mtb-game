@@ -4,8 +4,11 @@ void fragment() {
 	float fine = texture(soil, UV * 0.71).r;
 	float patches = texture(soil, UV * 0.043).r;
 	float dirt = texture(soil, UV * vec2(0.33,0.057)).r;
-	float x = abs(UV.x);
+	float u = UV.y;
+	float split = smoothstep(4.0,88.0,u)*(1.0-smoothstep(2285.0,2338.0,u));
+	float x = min(abs(UV.x),abs(abs(UV.x)-12.0*split));
 	float grass = smoothstep(3.95,5.8, x + (patches-0.5)*1.65);
+	grass = max(grass,smoothstep(15.7,17.5,abs(UV.x)));
 	vec3 clay = mix(vec3(0.22,0.085,0.039),vec3(0.49,0.255,0.11),dirt);
 	float rut = smoothstep(0.02,0.13,abs(x-0.55+0.12*sin(UV.y*0.37)));
 	clay *= 0.86 + 0.14*rut + 0.13*(1.0-smoothstep(1.7,3.6,x));
@@ -13,5 +16,16 @@ void fragment() {
 	clay = mix(clay,vec3(0.87,0.69,0.44),chalk*(0.36+fine*0.54));
 	vec3 meadow = mix(vec3(0.053,0.075,0.025),vec3(0.23,0.25,0.076),patches);
 	ALBEDO = mix(clay,meadow,grass)*(0.61+0.45*fine+0.32*patches);
+	float d = u - (110.0+164.0*UV2.y);
+	float bridge = smoothstep(0.5,0.9,UV2.x)*(1.0-smoothstep(3.2,3.4,x))*step(-59.0,d)*step(d,0.0);
+	float stone = smoothstep(0.36,0.9,-UV2.x)*step(-61.0,d)*step(d,-50.0);
+	ALBEDO = mix(ALBEDO,vec3(0.24,0.21,0.19)*(fine+0.45),stone);
+	float wall = step(1.5,mod(UV2.y,4.0))*step(mod(UV2.y,4.0),2.5)*smoothstep(14.8,15.2,abs(UV.x))*step(-87.0,d)*step(d,-25.0);
+	float boards = max(max(wall,bridge),step(u,65.0)*(1.0-smoothstep(15.0,15.3,abs(UV.x))));
+	float plank = fract(u*3.5);
+	vec3 timber = vec3(0.36,0.19,0.085)*(0.67+0.5*fine+0.14*sin(floor(u*3.5)*17.0));
+	ALBEDO = mix(ALBEDO,timber*mix(0.38,1.0,smoothstep(0.0,0.065,plank)),boards);
+	float dash = step(0.48,fract(u*0.32))*step(-94.0,d)*step(d,-59.0);
+	ALBEDO = mix(ALBEDO,vec3(0.86,0.68,0.28),dash*(1.0-smoothstep(0.05,0.14,abs(abs(UV.x)-6.0))));
 	ROUGHNESS = 0.93;
 }

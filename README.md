@@ -1,16 +1,30 @@
-# Redpine Dirt Jumps
+# Redpine Freeride
 
-Ride one straight downhill line on a 29-inch full-suspension bike. **Hold W, RT or PEDAL from the start** and stay centred. The roll-in sets up all five jumps without a bunny hop. Brake on the uphill runout after the last landing.
+Three connected downhill lines share a wooden start and finish. Each has 14 main jumps over about 2.34 km. A guided lap takes roughly 2½ minutes. Flow has rollers, tabletops and a final canyon gap. Pro adds technical doubles and steep fins. Freeride mixes hips, rock drops and whale tails.
 
-| Jump | Lip height | Lip to landing | Straight landing angle | Straight face length along track |
-|---|---:|---:|---:|---:|
-| 01 | 3.0 m | 21 m | 28.4° | 11 m |
-| 02 | 3.6 m | 21 m | 31.0° | 10.5 m |
-| 03 | 2.8 m | 20 m | 27.0° | 11 m |
-| 04 | 3.4 m | 20.5 m | 29.7° | 11 m |
-| 05 | 4.2 m | 20 m | 33.0° | 13 m |
+**Start on Flow** by tapping LINE twice from Pro or pressing 2. Hold PEDAL, W or RT. On phones, pushing the left stick up also pedals, freeing your right thumb for HOP. Ride in landscape.
 
-Distances are horizontal. Each landing holds one pitch across the full riding width before easing into the next run-in. The existing flight and pitch assists remain active. Release trick input early to let the rider line up the wheels.
+| Light | Action |
+|---|---|
+| Green • POP | Tap HOP, Space or A when the countdown says TAP HOP, ideally 15–30 m before the lip. ARMED confirms that the rider will load the suspension and release on the lip. |
+| Red • ROLL | Keep riding without hopping. Keep your speed through the takeoff. |
+
+The straight landing faces ease into curved runouts. A short landing against the front of a green gap causes a bail. Landing assist still helps match pitch. Line Guide steers through bends when you release steering and regulates approach speed while pedalling. Switch it off in Ride Menu for manual runs. Use LINE or the menu at the start and when TRANSFER OPEN appears.
+
+### Session controls
+
+| Phone | Keyboard | Action |
+|---|---|---|
+| LINE or Ride Menu | 2 / 3 / 4 | Flow, Pro or Freeride |
+| NEXT | Q | Select the next trick |
+| TRICK | F | Do the selected trick in the air. Link moves before a clean landing for bonus points. |
+| Ride Menu | Esc | Pause, pick kit colors, select a trick or toggle Line Guide |
+| Set Marker / Retry Marker | M / V | Save a grounded approach with its speed and gear, then retry it |
+| From Start | 1 / P | Clear the marker and score |
+| Instant Replay | L | Watch the last 15 seconds at 0.75×. Tap From Start for up to three minutes of recorded riding, Angle to switch cameras and End Replay to resume. |
+| CAM | C | Chase, side, orbit or helmet view |
+
+Kit colors save locally on this device. Markers and replays last for the current session. The eight animated tricks are whip, scrub, tabletop, barspin, tailwhip, tuck no-hander, Superman and can-can. They change the visible bike and rider pose. Spins and flips use the bike physics.
 
 ## Play it
 
@@ -28,7 +42,7 @@ Distances are horizontal. Each landing holds one pitch across the full riding wi
 | R | Y | Reset |
 | 1 / P | | Restart Redpine |
 | B | | Map builder |
-| C | X | Camera: chase → side (best for watching suspension) → orbit |
+| C | X | Camera: chase → side → orbit → helmet |
 | T | Back | Slow motion |
 | Right-drag, mouse wheel | | Look around, zoom |
 
@@ -106,10 +120,14 @@ Construction follows real full-face MTB helmets, read from the reference photos:
 
 ## Tests
 
-Run the new park test with landing assist enabled at 120 Hz. It checks five separate flights and the touchdown location on each face.
+Run the new park test with landing assist enabled at 120 Hz. Each run checks all 14 touchdowns. The negative test verifies that rolling the first marked double cases the jump.
 
 ```bash
-godot --headless --path game --fixed-fps 120 -s tests/redpine.gd
+for lane in 0 1 2; do
+  LANE=$lane godot --headless --path game --fixed-fps 120 -s tests/redpine.gd -- --touch
+done
+LANE=1 SKIP=1 godot --headless --path game --fixed-fps 120 -s tests/redpine.gd -- --touch
+godot --headless --path game --fixed-fps 120 -s tests/session_test.gd -- --touch
 godot --headless --path game --fixed-fps 120 -s tests/touch_test.gd -- --touch
 ```
 
