@@ -28,7 +28,17 @@ const WHEELIE_HOLD := 330.0       # N m lean-back while riding it (fades as it c
 const WHEELIE_BRAKE := 1400.0     # N m nose-down from the rear brake
 const FLIP_TORQUE := 250.0        # N m the rider can throw into a flip
 const SPIN_TORQUE := 170.0        # N m for spins
-const MAX_FLIP_RATE := 4.5        # rad/s: a flip takes about 1.4 s
+const SPIN_COMMIT := 0.22         # s after leaving the ground a spin still counts as "thrown off the lip"
+const LATE_SPIN_SHARE := 0.3      # a spin started later in the air only gets this much of the torque...
+const LATE_SPIN_RATE := 1.1       # ...and tops out at this many rad/s (nothing to push against)
+const MAX_FLIP_RATE := 4.5
+const ASSIST_MAX := 1.0           # m/s^2: most the landing assist ever nudges the flight (about drag's size)
+const ASSIST_REACH := 4.0         # m along the flight line it looks for a better spot to land
+const SLIDE_START := deg_to_rad(14.0)  # tyres pointing this far off the way you're going: they've let go
+const SLIDE_END := deg_to_rad(4.0)     # ...and bite again once lined back up within this
+const SLIDE_GRIP := 0.6           # share of full grip a sliding tyre still gives (it scrubs, it doesn't stop you dead)
+const SKID_TURN_SLIP := deg_to_rad(32.0)  # how far a skid turn swings the back out
+const SLIDE_STRAIGHTEN := 2.6     # 1/s: how fast the rider steers the bike back in line with the slide        # rad/s: a flip takes about 1.4 s
 ## 12-speed 10-51 cassette, smallest gear last
 const CASSETTE := [51, 45, 39, 33, 28, 24, 21, 18, 16, 14, 12, 10]  # N per m/s: the rider's legs and arms on a landing
 const TYRE_RELAX_LEN := 0.25      # m
@@ -110,6 +120,8 @@ signal bailed_signal(velocity: Vector3)
 signal unbailed_signal
 ## Set to a Callable(bike, time) -> Dictionary to drive the bike without input (tests).
 var autopilot: Callable
+var landing_assist := true  ## gently steer the flight toward the landing slope
+var in_pump := 0.0          ## 0..1: rider pushing the bike down into the ground
 var bank_lean := 0.0       ## lean (rad) from the ground tilting across the bike (berms)
 var last_lat_g := 0.0      ## cornering the steering is asking for (g), for tests
 
@@ -127,6 +139,12 @@ var lean_target := 0.0     ## rad, + = leaning left
 var weight_back := 0.0      ## 0..1, rider shifting back under braking
 var sim_time := 0.0
 var air_time := 0.0          ## s since both wheels left the ground
+var spin_thrown := false
+var assist_accel := Vector3.ZERO   ## the landing assist's current nudge (m/s^2)
+var _assist_timer := 0.0
+var sliding := false         ## crossed up on the ground: tyres skating sideways (a drift)
+var skid_turn := false       ## full brake + hard steer at speed: rear locked, back swung out
+var slip_angle := 0.0        ## rad between where the bike points and where it's going (on the ground)     ## the rider started this spin off the lip (full speed)
 var absorb_time := 0.0       ## s left of the rider soaking up a landing
 var upside_down_time := 0.0
 var spawn_xform: Transform3D
@@ -304,6 +322,7 @@ func _physics_process(dt: float) -> void:
 		air_time += dt
 		absorb_time = 0.0
 	else:
+		spin_thrown = false
 		if air_time > 0.12:
 			absorb_time = 0.6
 			# landed way off the ground's angle: that's a crash, not a landing
@@ -317,6 +336,7 @@ func _physics_process(dt: float) -> void:
 			if air_time > 0.3 and (roll_off > deg_to_rad(55.0) or pitch_off > deg_to_rad(100.0)):
 				bail("bad landing")
 		air_time = 0.0
+	_slide_state(grounded, up_b, fwd_b)
 	if absorb_time > 0.0:
 		absorb_time -= dt
 		# only the speed INTO the ground: on a sloped landing the speed along
@@ -345,7 +365,9 @@ func _physics_process(dt: float) -> void:
 		# the bike is already well over, where the rider keeps full control
 		var leaned := absf(up_b.cross(Vector3.UP).dot(fwd_b)) > sin(deg_to_rad(15.0))
 		_lean_assist(up_b, fwd_b, 1.0 if (both or leaned or wheelie) else 0.35)
-		if both:
+		if sliding:
+			_straighten(up_b)
+		elif both:
 			_yaw_assist(up_b, fwd_b)
 		wheelie = _wheelie(fwd_b, right_b)
 		if wheelie and not front.contact:
@@ -357,6 +379,7 @@ func _physics_process(dt: float) -> void:
 	else:
 		wheelie = false
 		_air_control(up_b, fwd_b, right_b)
+		_landing_assist(dt)
 	# aerodynamic drag: rider + bike CdA ~0.55 m^2 sitting up and pedalling,
 	# ~0.40 tucked low when coasting at speed (as on a fast run-in)
 	var v := linear_velocity
@@ -498,12 +521,15 @@ func _wheel_step(w: Wheel, axle_ext: Vector3, sus_axis: Vector3, wheel_axis: Vec
 	# cornering force from slip angle (~0.12 of load per degree, saturating at
 	# the grip limit near 8-9 degrees); low speeds use a floor so it stays stable
 	var slip := v_lat / maxf(absf(v_long), 1.5)
-	var fy_target := -clampf(slip * 7.0, -1.0, 1.0) * lim
+	var lat_lim := lim * (SLIDE_GRIP if sliding else 1.0)
+	var fy_target := -clampf(slip * 7.0, -1.0, 1.0) * lat_lim
 	# a tyre builds cornering force over ~25 cm of rolling (relaxation length),
 	# so landings and sudden loads don't snap the bike round
 	var relax := clampf((absf(v_long) + 1.0) * dt / TYRE_RELAX_LEN, 0.0, 1.0)
 	w.fy = lerpf(w.fy, fy_target, relax)
-	var fy := clampf(w.fy, -lim, lim)
+	var fy := clampf(w.fy, -lat_lim, lat_lim)
+	if sliding and absf(slip) > 0.3:
+		w.skid = true
 	var fx := -signf(v_long) * minf(0.012 * N, absf(v_long) * m_eff / dt)       # rolling resistance
 	if is_rear and in_pedal > 0.0:
 		fx += minf(max_drive_force, max_power / maxf(absf(v_long), 0.6)) * pedal_effort()
@@ -518,9 +544,14 @@ func _wheel_step(w: Wheel, axle_ext: Vector3, sus_axis: Vector3, wheel_axis: Vec
 			var d := maxf(-to_com.dot(fwd_b), 0.05)
 			var limit := mass * GRAV * d / h * 0.62 - absf(rear.brake_fx)
 			fb = clampf(fb, 0.0, maxf(limit, 0.0))
+		if is_rear and skid_turn:
+			# locked up on purpose: the tyre drags at sliding grip
+			fb = lat_lim
+			w.skid = true
 		# ...and holds each brake short of a skid, leaving the grip the corner needs
 		var corner_need := maxf(absf(fy), minf(m_eff * absf(angular_velocity.dot(n) * v_long), lim))
-		fb = minf(fb, 0.85 * sqrt(maxf(lim * lim - corner_need * corner_need, 0.0)))
+		if not (is_rear and skid_turn):
+			fb = minf(fb, 0.85 * sqrt(maxf(lim * lim - corner_need * corner_need, 0.0)))
 		var applied := minf(fb, absf(v_long) * m_eff / dt * 0.9)
 		fx -= signf(v_long) * applied
 		w.brake_fx = applied
@@ -556,8 +587,20 @@ func _air_control(up_b: Vector3, fwd_b: Vector3, right_b: Vector3) -> void:
 	var v := linear_velocity
 	var hv := Vector3(v.x, 0.0, v.z)
 	var hf := Vector3(fwd_b.x, 0.0, fwd_b.z)
+	# A real spin is thrown with the hips and shoulders as the bike leaves the
+	# lip: started there it goes round at full speed. Started later in the air
+	# there's nothing to push against, so it only turns slowly.
+	if spinning and air_time < SPIN_COMMIT:
+		spin_thrown = true
 	if spinning:
-		apply_torque(up_b * (SPIN_TORQUE * signf(in_steer) * absf(in_steer)))
+		var yaw_rate := w.dot(up_b)
+		var dir := signf(in_steer)
+		if spin_thrown:
+			apply_torque(up_b * (SPIN_TORQUE * dir * absf(in_steer)))
+		elif yaw_rate * dir < LATE_SPIN_RATE:
+			apply_torque(up_b * (SPIN_TORQUE * LATE_SPIN_SHARE * dir * absf(in_steer)))
+		else:
+			apply_torque(up_b * (-60.0 * (yaw_rate - dir * LATE_SPIN_RATE)))
 	elif hv.length() > 2.0 and hf.length() > 0.3 and hf.normalized().dot(hv.normalized()) > cos(deg_to_rad(50.0)):
 		# spin let go and coming round to the direction of travel: the rider
 		# spots the landing and stops it lined up
@@ -681,6 +724,134 @@ func berm_support(dir: float, right_b: Vector3) -> float:
 	var b := asin(clampf(tilt, 0.0, 0.8))
 	var mu := 0.85
 	return clampf((sin(b) + mu * cos(b)) / maxf(cos(b) - mu * sin(b), 0.25) - mu, 0.0, BERM_G_MAX)
+
+
+## Landing assist: a very gentle, hidden help. While flying, it predicts where
+## the wheels come down; if that's a bad spot (flat ground or a knuckle the
+## flight is coming down far steeper than) and a proper landing slope is a few
+## metres along the line, it nudges the flight toward it, by no more than
+## ASSIST_MAX (about as much as air drag), so it never feels like a tractor beam.
+func _landing_assist(dt: float) -> void:
+	if not landing_assist or air_time < 0.1:
+		assist_accel = Vector3.ZERO
+		return
+	_assist_timer -= dt
+	if _assist_timer <= 0.0:
+		_assist_timer = 0.1
+		assist_accel = _plan_landing()
+	if assist_accel != Vector3.ZERO:
+		apply_central_force(assist_accel * mass)
+
+
+func _ray(a: Vector3, b: Vector3) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(a, b)
+	q.exclude = [get_rid()]
+	q.collision_mask = collision_mask
+	return get_world_3d().direct_space_state.intersect_ray(q)
+
+
+func _plan_landing() -> Vector3:
+	var v := linear_velocity
+	var hv := Vector3(v.x, 0.0, v.z)
+	if hv.length() < 3.0:
+		return Vector3.ZERO
+	var h := hv.normalized()
+	# where the wheels come down (the tyres hang ~0.8 m under the centre of mass)
+	var p := global_transform * center_of_mass + Vector3.DOWN * 0.8
+	var t := 0.0
+	var step := 0.04
+	var hit := {}
+	var vel := v
+	while t < 3.0:
+		var nv := vel + Vector3.DOWN * GRAV * step
+		var np := p + (vel + nv) * 0.5 * step
+		hit = _ray(p, np)
+		if not hit.is_empty():
+			break
+		p = np
+		vel = nv
+		t += step
+	if hit.is_empty() or t < 0.2:
+		return Vector3.ZERO
+	var pos: Vector3 = hit["position"]
+	# how steeply the flight comes down vs how steeply the ground falls away
+	var fall := atan2(-vel.y, hv.length())
+	var fit := func(n: Vector3) -> float:
+		return absf(fall - asin(clampf(n.dot(h), -1.0, 1.0)))
+	var here: float = fit.call(hit["normal"])
+	# coming down on the very bottom edge of a landing is as harsh as the flat
+	# beyond it: the ground a metre on has to suit the landing too
+	var on := _ray(pos + h * 1.0 + Vector3.UP * 4.0, pos + h * 1.0 + Vector3.DOWN * 4.0)
+	if not on.is_empty():
+		here = maxf(here, fit.call(on["normal"]))
+	if here < deg_to_rad(15.0):
+		return Vector3.ZERO                       # already coming down on a fine landing
+	var best_d := 0.0
+	var best := here
+	var good := {}
+	var d := -ASSIST_REACH
+	while d <= ASSIST_REACH + 0.01:
+		var c := pos + h * d
+		var g := _ray(c + Vector3.UP * 6.0, c + Vector3.DOWN * 6.0)
+		if not g.is_empty() and g["normal"].y > 0.5:
+			var e: float = fit.call(g["normal"])
+			good[snappedf(d, 0.5)] = e
+			if e + 0.03 * absf(d) < best + 0.03 * absf(best_d):
+				best = e
+				best_d = d
+		d += 0.5
+	if best_d == 0.0 or here - best < deg_to_rad(8.0):
+		return Vector3.ZERO
+	# aim a little way onto the slope, not for its very edge
+	var deeper := snappedf(best_d + signf(best_d), 0.5)
+	if good.has(deeper) and good[deeper] < best + deg_to_rad(5.0):
+		best_d = deeper
+	var a := clampf(2.0 * best_d / (t * t), -ASSIST_MAX, ASSIST_MAX)
+	return h * a
+
+
+## Drifting: land crossed up, or kick the back out, and the tyres skate
+## sideways instead of gripping (or throwing you off). They still scrub
+## (SLIDE_GRIP), and the rider steers the bike back in line with the way it's
+## going, so you slide, straighten and ride away, like Descenders.
+func _slide_state(grounded: bool, up_b: Vector3, fwd_b: Vector3) -> void:
+	if not grounded:
+		sliding = false
+		skid_turn = false
+		slip_angle = 0.0
+		return
+	var n := Vector3.ZERO
+	for w in [rear, front]:
+		if w.contact:
+			n += w.normal
+	n = n.normalized() if n.length() > 0.1 else up_b
+	var v := linear_velocity - n * linear_velocity.dot(n)
+	if v.length() < 2.5:
+		sliding = false
+		slip_angle = 0.0
+		return
+	var f := (fwd_b - n * fwd_b.dot(n)).normalized()
+	slip_angle = atan2(f.cross(v).dot(n), f.dot(v))
+	if absf(slip_angle) > PI * 0.5:
+		slip_angle = 0.0          # rolling backwards: not a drift
+		sliding = false
+		return
+	# a skid turn: grab a handful of rear brake and throw the bars over at speed
+	skid_turn = in_brake > 0.9 and absf(steer_smooth) > 0.5 and linear_velocity.dot(fwd_b) > 6.0 and rear.contact
+	if skid_turn:
+		sliding = true
+	elif not sliding and absf(slip_angle) > SLIDE_START:
+		sliding = true
+	elif sliding and absf(slip_angle) < SLIDE_END:
+		sliding = false
+
+
+func _straighten(up_b: Vector3) -> void:
+	# slip_angle < 0 when the back has swung out to the right (turning left)
+	var target := -signf(steer_smooth) * SKID_TURN_SLIP if skid_turn else 0.0
+	var want := (slip_angle - target) * SLIDE_STRAIGHTEN
+	var have := angular_velocity.dot(up_b)
+	apply_torque(up_b * clampf(YAW_ASSIST * 1.5 * (want - have), -YAW_ASSIST_MAX, YAW_ASSIST_MAX))
 
 
 ## Turn-in: the rider points the bike where the bars say (kinematic bicycle
@@ -873,6 +1044,9 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		bank_lean = 0.0
 		air_time = 0.0
 		absorb_time = 0.0
+		spin_thrown = false
+		sliding = false
+		assist_accel = Vector3.ZERO
 		gear = 0
 		wheelie = false
 		upside_down_time = 0.0
