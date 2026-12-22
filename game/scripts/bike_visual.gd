@@ -244,6 +244,7 @@ func _rider_body(dt: float) -> void:
 	var target := Vector3.ZERO
 	target.y -= 0.09 * bike.hop_charge                                  # crouch to load a hop...
 	target.z += 0.17 * bike.hop_charge                                  # ...down and back, behind the saddle
+	target.y += 0.08 * bike.pump_ext                                   # legs straighten to push the bike down (pump)
 	target.z += 0.10 * bike.weight_back                                 # hips back under braking
 	target.z += 0.12 * clampf(bike.in_tilt, -0.6, 1.0)                  # lean back for a wheelie / flip, forward for a nose-down
 	if bike.wheelie:

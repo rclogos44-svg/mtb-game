@@ -192,7 +192,7 @@ func _bind_inputs() -> void:
 		"pedal": [KEY_W], "brake": [KEY_S],
 		"tilt_back": [KEY_DOWN], "tilt_forward": [KEY_UP],
 		"steer_left": [KEY_A, KEY_LEFT], "steer_right": [KEY_D, KEY_RIGHT],
-		"hop": [KEY_SPACE], "reset": [KEY_R], "camera": [KEY_C], "slowmo": [KEY_T],
+		"hop": [KEY_SPACE], "pump": [KEY_SHIFT, KEY_E], "reset": [KEY_R], "camera": [KEY_C], "slowmo": [KEY_T],
 		"goto_trail": [KEY_2, KEY_G], "goto_base": [KEY_1],
 		"goto_park": [KEY_3, KEY_P], "goto_alpine": [KEY_4], "goto_dj": [KEY_5], "goto_dj_mid": [KEY_6], "goto_dj_flow": [KEY_7],
 		"builder": [KEY_B], "goto_slope": [KEY_8],
@@ -212,7 +212,7 @@ func _bind_inputs() -> void:
 		j.axis = axes[action][0]
 		j.axis_value = axes[action][1]
 		InputMap.action_add_event(action, j)
-	var buttons := {"hop": JOY_BUTTON_A, "reset": JOY_BUTTON_Y, "camera": JOY_BUTTON_X, "slowmo": JOY_BUTTON_BACK}
+	var buttons := {"hop": JOY_BUTTON_A, "pump": JOY_BUTTON_RIGHT_SHOULDER, "reset": JOY_BUTTON_Y, "camera": JOY_BUTTON_X, "slowmo": JOY_BUTTON_BACK}
 	for action in buttons:
 		var jb := InputEventJoypadButton.new()
 		jb.button_index = buttons[action]

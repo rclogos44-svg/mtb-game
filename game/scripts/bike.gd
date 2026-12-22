@@ -22,7 +22,9 @@ const RIDER_LEG_DAMPING := 3200.0
 const BAIL_RESPAWN := 3.0         # s before you're put back after a crash
 const SPIN_OUT := 13.2            # m/s (~47 km/h): faster than this you can't pedal
 const BOTTOM_OUT_DAMP := 9000.0   # N per m/s at full travel
-const PUMP_GAIN := 0.35           # pumping adds this share of gravity down the back of each bump
+const PUMP_GAIN := 0.35           # instinctive pump on big landings: this share of gravity down the slope
+const PUMP_PUSH := 1.2           # a full leg-and-arm push presses about this much extra body weight onto the tyres
+const PUMP_STROKE := 0.4         # s to straighten the legs (one push), and again to bend them back
 const WHEELIE_LIFT := 1150.0     # N m pull to get the front up
 const WHEELIE_HOLD := 330.0       # N m lean-back while riding it (fades as it comes up)
 const WHEELIE_BRAKE := 1400.0     # N m nose-down from the rear brake
@@ -122,6 +124,7 @@ signal unbailed_signal
 var autopilot: Callable
 var landing_assist := true  ## gently steer the flight toward the landing slope
 var in_pump := 0.0          ## 0..1: rider pushing the bike down into the ground
+var pump_ext := 0.0         ## 0 = legs bent, 1 = straightened by a pump
 var bank_lean := 0.0       ## lean (rad) from the ground tilting across the bike (berms)
 var last_lat_g := 0.0      ## cornering the steering is asking for (g), for tests
 
@@ -359,6 +362,7 @@ func _physics_process(dt: float) -> void:
 		return
 	if both and not wheelie:
 		_pump(fwd_b)
+	_pump_input(grounded, dt)
 	if grounded:
 		# on one wheel the lone tyre can't hold a full lean, so ease off
 		# on one wheel the lone tyre can't hold a full lean, so ease off - unless
@@ -640,11 +644,51 @@ func _pump(fwd_b: Vector3) -> void:
 	# Up to 8 m/s any downslope (rollers, pump track). Faster, only steep faces
 	# (a jump's landing, past ~20 deg): a dirt jumper pumps every landing to
 	# carry speed into the next lip, but it shouldn't push you down a trail.
-	var k := 1.0
-	if speed > 8.0:
-		k = clampf((-down_slope - 0.30) / 0.15, 0.0, 1.0) * clampf((14.0 - speed) / 3.0, 0.0, 1.0)
+	# rollers and pump tracks are now pumped by the player (_pump_input); a
+	# rider still pumps a big jump's landing by instinct
+	var k := clampf((-down_slope - 0.30) / 0.15, 0.0, 1.0) * clampf((14.0 - speed) / 3.0, 0.0, 1.0)
+	if speed <= 8.0:
+		k = 0.0
 	if down_slope < -0.05 and k > 0.0:
 		apply_central_force(v.normalized() * mass * GRAV * PUMP_GAIN * -down_slope * k)
+
+
+## Pumping, done by the rider like the real thing: straighten your legs and
+## arms to push the bike down the back side of a roller or landing, then let
+## them bend to soak up the next face. Pushing presses the tyres harder into
+## the ground; on a back side the ground's push then has a forward part, so you
+## speed up. Bending (unweighting) on a face takes the push off the tyres where
+## it would slow you. Push on a face instead and you slow down. The legs only
+## have one stroke: hold it too long and the push runs out.
+func _pump_input(grounded: bool, dt: float) -> void:
+	var rate := dt / PUMP_STROKE
+	var dn := 0.0
+	if in_pump > 0.1:
+		if pump_ext < 1.0:
+			dn = PUMP_PUSH * in_pump
+		pump_ext = minf(pump_ext + rate, 1.0)
+	elif pump_ext > 0.0:
+		dn = -PUMP_PUSH * 0.6
+		pump_ext = maxf(pump_ext - rate, 0.0)
+	if not grounded or dn == 0.0:
+		return
+	var v := linear_velocity
+	if v.length() < 1.0:
+		return
+	var n := Vector3.ZERO
+	for w in [rear, front]:
+		if w.contact:
+			n += w.normal
+	n = n.normalized()
+	var hv := Vector3(v.x, 0.0, v.z)
+	if hv.length() < 0.5:
+		return
+	# the extra (or missing) push of the ground, n * dn * weight: on a back side
+	# the ground's normal tilts the way you're going, so part of it pushes you
+	# along; on a face it tilts back at you
+	var tilt := n.dot(hv.normalized())
+	var along := (v - n * v.dot(n)).normalized()
+	apply_central_force(along * (tilt * dn * mass * GRAV))
 
 
 ## Wheelies and manuals: holding up shifts the rider back and lifts the front
@@ -1045,6 +1089,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		air_time = 0.0
 		absorb_time = 0.0
 		spin_thrown = false
+		pump_ext = 0.0
 		sliding = false
 		assist_accel = Vector3.ZERO
 		gear = 0
@@ -1064,6 +1109,7 @@ func _read_input() -> void:
 		in_steer = 0.0
 		in_hop = false
 		in_tilt = 0.0
+		in_pump = 0.0
 		if not autopilot.is_valid() and Input.is_action_just_pressed("reset"):
 			reset_bike()
 		return
@@ -1074,11 +1120,13 @@ func _read_input() -> void:
 		in_steer = c.get("steer", 0.0)
 		in_hop = c.get("hop", false)
 		in_tilt = c.get("tilt", 0.0)
+		in_pump = c.get("pump", 0.0)
 		return
 	in_pedal = Input.get_action_strength("pedal")
 	in_brake = Input.get_action_strength("brake")
 	in_steer = Input.get_action_strength("steer_left") - Input.get_action_strength("steer_right")
 	in_hop = Input.is_action_pressed("hop")
+	in_pump = Input.get_action_strength("pump")
 	in_tilt = Input.get_action_strength("tilt_back") - Input.get_action_strength("tilt_forward")
 	if Input.is_action_just_pressed("reset"):
 		reset_bike()

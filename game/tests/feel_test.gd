@@ -153,21 +153,22 @@ func _run(main) -> void:
 	# --- pumping: pushing into the backside of rollers gains speed; doing
 	# nothing (or pushing at the wrong time) doesn't
 	if want("pump"):
-		var rollers := _rollers(Vector3(-140, 0, 150), 6, 0.45, 4.5)
+		# the baseplate's roller line: 5 rollers 0.4 m tall, crests every 4.6 m from z = -18
 		var end_v := {}
 		for mode in ["coast", "pump", "wrong"]:
-			await launch(Vector3(-140, 0.05, 152.0), Vector3(0, 0, -5.0))
+			await launch(Vector3(5.0, 0.05, -12.0), Vector3(0, 0, -5.0))
 			for i in ticks(5.0):
-				var n := (bike.rear.normal + bike.front.normal).normalized()
-				var fwd := -bike.global_transform.basis.z
-				var falling := n.dot(fwd) > 0.03          # ground falls away ahead: backside
-				var rising := n.dot(fwd) < -0.03
+				# a rider times it by eye: past a crest (crests at z = -18, -22.6, ...)
+				# is a back side, past a trough is a face
+				var u := fposmod(-15.7 - bike.global_position.z, 4.6)
+				var falling := u > 2.3
+				var rising := u > 0.2 and u < 2.1
 				match mode:
 					"coast": cmd = {}
 					"pump": cmd = {"pump": 1.0 if falling else 0.0}
 					"wrong": cmd = {"pump": 1.0 if rising else 0.0}
 				await physics_frame
-				if bike.global_position.z < 150.0 - 6 * 4.5:
+				if bike.global_position.z < -18.0 - 4.0 * 4.6 - 2.3:
 					break
 			end_v[mode] = bike.linear_velocity.length()
 		check("pumping the backsides gains speed", end_v["pump"] > end_v["coast"] + 1.0,
@@ -176,7 +177,6 @@ func _run(main) -> void:
 			"%.1f km/h pumping the faces vs %.1f coasting" % [end_v["wrong"] * 3.6, end_v["coast"] * 3.6])
 		check("no free speed from coasting rollers", end_v["coast"] < 5.0 + 0.3,
 			"%.1f km/h in, %.1f out" % [5.0 * 3.6, end_v["coast"] * 3.6])
-		rollers.queue_free()
 
 	print("RESULT: %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
 	quit(1 if fails else 0)
@@ -192,30 +192,6 @@ func _landing_ramp(at: Vector3, h: float, ang: float) -> StaticBody3D:
 	var mid := at + Vector3(0, h * 0.5, -run * 0.5)
 	_box(body, Vector3(6, 1, slope_len), Transform3D(Basis(Vector3.RIGHT, -ang), mid - n * 0.5))
 	_box(body, Vector3(6, h, 6), Transform3D(Basis(), at + Vector3(0, h * 0.5, 3.0)))
-	return body
-
-
-func _rollers(at: Vector3, count: int, h: float, wl: float) -> StaticBody3D:
-	var body := StaticBody3D.new()
-	root.add_child(body)
-	var pts := PackedVector3Array()
-	var steps := count * 16
-	for i in steps + 1:
-		var z := -wl * count * float(i) / steps
-		var y := h * 0.5 * (1.0 - cos(TAU * z / wl))
-		pts.append(Vector3(0, y, z))
-	var faces := PackedVector3Array()
-	for i in steps:
-		var a := pts[i]
-		var b := pts[i + 1]
-		for q in [[a + Vector3(-3, 0, 0), b + Vector3(-3, 0, 0), b + Vector3(3, 0, 0)], [a + Vector3(-3, 0, 0), b + Vector3(3, 0, 0), a + Vector3(3, 0, 0)]]:
-			faces.append(q[0]); faces.append(q[2]); faces.append(q[1])
-	var shape := ConcavePolygonShape3D.new()
-	shape.set_faces(faces)
-	var cs := CollisionShape3D.new()
-	cs.shape = shape
-	body.add_child(cs)
-	body.global_position = at
 	return body
 
 
