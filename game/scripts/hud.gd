@@ -10,14 +10,16 @@ var bars := {}
 var help: Label
 var speedo: Control
 var bail_label: Label
-var map: Node            ## a TrailMap while you're on one: shows the run timer
+var map: Node            ## Active park progress
 var timer_label: Label
 
 
 func _ready() -> void:
 	var panel := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0, 0, 0, 0.45)
+	sb.bg_color = Color("111e23bf")
+	sb.border_width_left = 4
+	sb.border_color = Color("ff9f47")
 	sb.set_corner_radius_all(8)
 	sb.content_margin_left = 14
 	sb.content_margin_right = 14
@@ -48,7 +50,7 @@ func _ready() -> void:
 		vb.add_child(row)
 		bars[k] = pb
 	help = Label.new()
-	help.text = "W pedal   S brake   A/D or Left/Right steer (spin in the air)   Down: wheelie / backflip   Up: frontflip   Space hop   Shift/E pump\nR reset   B map builder   1 baseplate   2 trail   3 big line   4 Alpine Ridge   5/6/7 dirt jumps pro/mid/flow   8 slopestyle   C camera   T slow-mo   right-drag look   wheel zoom"
+	help.text = "W pedal   S brake   A/D or Left/Right steer (spin in the air)   Down: wheelie / backflip   Up: frontflip   Space hop   Shift/E pump\nR reset   B map builder   1 / P restart park   C camera   T slow-mo   right-drag look   wheel zoom"
 	help.add_theme_font_size_override("font_size", 13)
 	help.modulate = Color(1, 1, 1, 0.8)
 	help.anchor_top = 1.0

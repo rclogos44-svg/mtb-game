@@ -41,6 +41,7 @@ func _ready() -> void:
 	anim = $Rider.find_child("AnimationPlayer", true, false)
 	if skel:
 		outfit.fit($Rider, skel)
+		preload("res://scripts/full_face.gd").fit($Rider, skel)
 		for s in ["R", "L"]:
 			var ids := [skel.find_bone("upperarm." + s), skel.find_bone("forearm." + s), skel.find_bone("hand." + s)]
 			if not ids.has(-1):

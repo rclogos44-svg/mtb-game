@@ -7,7 +7,7 @@ extends CanvasLayer
 ## several fingers work at once.
 ##
 ## Layout (landscape):
-##   top right  : CAM  SLOPE  DJ PARK  ALPINE  BIG LINE  TRAIL  BASE  RESET
+##   top right  : CAM  RESET
 ##   left thumb : the joystick (appears wherever the thumb lands)
 ##   right thumb: PEDAL (big), BRAKE, HOP, PUMP
 
@@ -49,7 +49,7 @@ func _ready() -> void:
 	_add("brake", "brake", 98.0, "circle", "BRAKE", true)
 	_add("hop", "hop", 98.0, "circle", "HOP", true)
 	_add("pump", "pump", 86.0, "circle", "PUMP", true)
-	for b in [["cam", "camera", "CAM"], ["slope", "goto_slope", "SLOPE"], ["dj", "goto_dj", "DJ PARK"], ["alpine", "goto_alpine", "ALPINE"], ["park", "goto_park", "BIG LINE"], ["trail", "goto_trail", "TRAIL"], ["base", "goto_base", "BASE"], ["reset", "reset", "RESET"]]:
+	for b in [["cam", "camera", "CAM"], ["reset", "reset", "RESET"]]:
 		_add(b[0], b[1], 0.0, "pill", b[2], false)
 	get_viewport().size_changed.connect(_layout)
 	_layout()
@@ -69,7 +69,7 @@ func _layout() -> void:
 	# map buttons in a row along the top, clear of the speed panel (top left, to x ~410)
 	var x := w - MARGIN - 53.0
 	var gap := clampf((x - 480.0) / 7.0, 110.0, 170.0)
-	for n in ["reset", "base", "trail", "park", "alpine", "dj", "slope", "cam"]:
+	for n in ["reset", "cam"]:
 		_place(n, Vector2(x, MARGIN + 31.0))
 		x -= gap
 

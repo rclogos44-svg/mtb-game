@@ -124,7 +124,7 @@ func roll_deg() -> float:
 
 
 func _initialize() -> void:
-	var main: Node = load("res://main.tscn").instantiate()
+	var main: Node = preload("res://tests/physics_fixture.gd").new()
 	root.add_child(main)
 	_run.call_deferred(main)
 

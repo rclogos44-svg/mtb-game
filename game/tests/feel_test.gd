@@ -21,7 +21,7 @@ func pilot(_b, _t: float) -> Dictionary:
 
 
 func _initialize() -> void:
-	var main: Node = load("res://main.tscn").instantiate()
+	var main: Node = preload("res://tests/physics_fixture.gd").new()
 	root.add_child(main)
 	only = OS.get_environment("ONLY")
 	_run.call_deferred(main)

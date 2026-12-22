@@ -1,6 +1,6 @@
 extends SceneTree
 ## Phone controls: one joystick steers, pedals and throws flips.
-##   godot --headless --path game --fixed-fps 120 -s tests/touch_test.gd
+##   godot --headless --path game --fixed-fps 120 -s tests/touch_test.gd -- --touch
 
 var fails := 0
 var main: Node
@@ -69,7 +69,7 @@ func _run() -> void:
 	check("letting go centres everything", Input.get_action_strength("steer_left") == 0.0 and Input.get_action_strength("tilt_back") == 0.0 and Input.get_action_strength("stick_up") == 0.0, "")
 
 	# in the air: still holding up from the run-in doesn't throw a frontflip...
-	bike.reset_bike(Transform3D(Basis(), Vector3(-80, 0.05, 150)))
+	bike.reset_bike(Transform3D(Basis(), Vector3(0, 0.05, 0)))
 	await frames(30)
 	touch(c, true)
 	drag(c + Vector2(0, -r))
