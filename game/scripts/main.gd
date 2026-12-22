@@ -197,6 +197,9 @@ func _bind_inputs() -> void:
 		"goto_park": [KEY_3, KEY_P], "goto_alpine": [KEY_4], "goto_dj": [KEY_5], "goto_dj_mid": [KEY_6], "goto_dj_flow": [KEY_7],
 		"builder": [KEY_B], "goto_slope": [KEY_8],
 	}
+	# the phone joystick pushed up: pedals on the ground, frontflip in the air (bike.gd)
+	if not InputMap.has_action("stick_up"):
+		InputMap.add_action("stick_up", 0.02)
 	for action in keys:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action, 0.15)

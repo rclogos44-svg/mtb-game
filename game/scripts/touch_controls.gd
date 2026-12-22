@@ -1,28 +1,54 @@
 extends CanvasLayer
-## On-screen controls for phones and tablets. Every button is a
-## TouchScreenButton bound to the same input action as the keyboard, so the
-## bike and camera don't know the difference, and several fingers work at once
-## (steer with the left thumb while pedalling and hopping with the right).
+## On-screen controls for phones and tablets. The left thumb has one joystick
+## that does the riding: left/right steer (and spin in the air), down leans
+## back (wheelie, backflip), up pedals on the ground and throws a frontflip in
+## the air. The right thumb has buttons. Everything goes through the same input
+## actions as the keyboard, so the bike doesn't know the difference, and
+## several fingers work at once.
 ##
 ## Layout (landscape):
-##   top right  : CAM  DJ PARK  ALPINE  BIG LINE  TRAIL  BASE  RESET
-##   left thumb : d-pad: steer / spin left-right; down = wheelie / backflip, up = frontflip
-##   right thumb: PEDAL (big), BRAKE, HOP
+##   top right  : CAM  SLOPE  DJ PARK  ALPINE  BIG LINE  TRAIL  BASE  RESET
+##   left thumb : the joystick (appears wherever the thumb lands)
+##   right thumb: PEDAL (big), BRAKE, HOP, PUMP
 
 const MARGIN := 46.0
+const STICK_RADIUS := 110.0    ## px the knob can travel from the centre
+const STICK_DEAD := 0.18       ## middle of the stick that does nothing
 
 var buttons := {}          # name -> TouchScreenButton
+var stick: Stick
+var _finger := -1          # touch index holding the stick
+var _base := Vector2.ZERO
+var _home := Vector2.ZERO  # where the stick rests when nobody's touching it
+var _vec := Vector2.ZERO   # -1..1 each way, +y = down
+
+
+## The joystick's look: a soft ring with a knob, brighter while held.
+class Stick extends Node2D:
+	var knob := Vector2.ZERO
+	var held := false
+	func _draw() -> void:
+		var r := 110.0
+		draw_circle(Vector2.ZERO, r + 18.0, Color(0.08, 0.07, 0.06, 0.20))
+		draw_circle(Vector2.ZERO, r + 18.0, Color(1, 1, 1, 0.10 if not held else 0.18))
+		draw_arc(Vector2.ZERO, r + 18.0, 0.0, TAU, 64, Color(1, 1, 1, 0.45 if not held else 0.7), 4.0, true)
+		for a in [0.0, PI * 0.5, PI, PI * 1.5]:
+			var d := Vector2.from_angle(a)
+			var tip := d * (r + 4.0)
+			var side := d.orthogonal() * 12.0
+			draw_colored_polygon(PackedVector2Array([tip, tip - d * 16.0 + side, tip - d * 16.0 - side]), Color(1, 1, 1, 0.5))
+		draw_circle(knob, 52.0, Color(1, 1, 1, 0.30 if not held else 0.55))
+		draw_arc(knob, 52.0, 0.0, TAU, 48, Color(1, 1, 1, 0.8), 3.0, true)
 
 
 func _ready() -> void:
 	layer = 5
-	_add("left", "steer_left", 96.0, "arrow_left", "", true)
-	_add("right", "steer_right", 96.0, "arrow_right", "", true)
-	_add("up", "tilt_forward", 88.0, "arrow_up", "", true)
-	_add("down", "tilt_back", 88.0, "arrow_down", "", true)
+	stick = Stick.new()
+	add_child(stick)
 	_add("pedal", "pedal", 128.0, "circle", "PEDAL", true)
 	_add("brake", "brake", 98.0, "circle", "BRAKE", true)
 	_add("hop", "hop", 98.0, "circle", "HOP", true)
+	_add("pump", "pump", 86.0, "circle", "PUMP", true)
 	for b in [["cam", "camera", "CAM"], ["slope", "goto_slope", "SLOPE"], ["dj", "goto_dj", "DJ PARK"], ["alpine", "goto_alpine", "ALPINE"], ["park", "goto_park", "BIG LINE"], ["trail", "goto_trail", "TRAIL"], ["base", "goto_base", "BASE"], ["reset", "reset", "RESET"]]:
 		_add(b[0], b[1], 0.0, "pill", b[2], false)
 	get_viewport().size_changed.connect(_layout)
@@ -33,21 +59,64 @@ func _layout() -> void:
 	var sz := get_viewport().get_visible_rect().size
 	var w := sz.x
 	var h := sz.y
-	# left thumb: a d-pad. Left/right steer (and spin in the air); down leans
-	# back (wheelie, backflip), up leans forward (frontflip)
-	var c := Vector2(MARGIN + 300.0, h - MARGIN - 205.0)
-	_place("left", c + Vector2(-190.0, 0.0))
-	_place("right", c + Vector2(190.0, 0.0))
-	_place("up", c + Vector2(0.0, -112.0))
-	_place("down", c + Vector2(0.0, 112.0))
+	_home = Vector2(MARGIN + 190.0, h - MARGIN - 190.0)
+	if _finger < 0:
+		stick.position = _home
 	_place("pedal", Vector2(w - MARGIN - 145.0, h - MARGIN - 150.0))
 	_place("brake", Vector2(w - MARGIN - 400.0, h - MARGIN - 105.0))
 	_place("hop", Vector2(w - MARGIN - 175.0, h - MARGIN - 420.0))
-	var x := w - MARGIN - 85.0
-	var gap := clampf((w - 2.0 * MARGIN - 420.0) / 7.0, 112.0, 170.0)
+	_place("pump", Vector2(w - MARGIN - 410.0, h - MARGIN - 330.0))
+	# map buttons in a row along the top, clear of the speed panel (top left, to x ~410)
+	var x := w - MARGIN - 53.0
+	var gap := clampf((x - 480.0) / 7.0, 110.0, 170.0)
 	for n in ["reset", "base", "trail", "park", "alpine", "dj", "slope", "cam"]:
-		_place(n, Vector2(x, MARGIN + 40.0))
+		_place(n, Vector2(x, MARGIN + 31.0))
 		x -= gap
+
+
+## The stick's position, -1..1 each way (+y = pulled down).
+func stick_vector() -> Vector2:
+	return _vec
+
+
+func _input(e: InputEvent) -> void:
+	var sz := get_viewport().get_visible_rect().size
+	if e is InputEventScreenTouch:
+		if e.pressed and _finger < 0 and e.position.x < sz.x * 0.45 and e.position.y > MARGIN + 100.0:
+			# the stick appears under the thumb (kept fully on screen)
+			_finger = e.index
+			_base = e.position.clamp(Vector2(STICK_RADIUS + 30.0, STICK_RADIUS + 30.0), sz - Vector2(STICK_RADIUS + 30.0, STICK_RADIUS + 30.0))
+			stick.position = _base
+			_move(e.position)
+		elif not e.pressed and e.index == _finger:
+			_finger = -1
+			stick.position = _home
+			_move(_base)
+	elif e is InputEventScreenDrag and e.index == _finger:
+		_move(e.position)
+
+
+func _move(pos: Vector2) -> void:
+	var d := (pos - _base) / STICK_RADIUS
+	if d.length() > 1.0:
+		d = d.normalized()
+	stick.knob = d * STICK_RADIUS
+	stick.held = _finger >= 0
+	stick.queue_redraw()
+	# a dead middle, then the rest of the throw rescaled to 0..1
+	var m := d.length()
+	_vec = Vector2.ZERO if m < STICK_DEAD else d * ((m - STICK_DEAD) / (1.0 - STICK_DEAD) / m)
+	_hold("steer_left", -_vec.x)
+	_hold("steer_right", _vec.x)
+	_hold("tilt_back", _vec.y)
+	_hold("stick_up", -_vec.y)
+
+
+func _hold(action: String, amount: float) -> void:
+	if amount > 0.02:
+		Input.action_press(action, clampf(amount, 0.0, 1.0))
+	else:
+		Input.action_release(action)
 
 
 func _place(n: String, center: Vector2) -> void:
@@ -57,7 +126,7 @@ func _place(n: String, center: Vector2) -> void:
 
 func _add(n: String, action: String, radius: float, kind: String, text: String, passby: bool) -> void:
 	var b := TouchScreenButton.new()
-	var size := Vector2(radius * 2.0, radius * 2.0) if kind != "pill" else Vector2(128, 72)
+	var size := Vector2(radius * 2.0, radius * 2.0) if kind != "pill" else Vector2(106, 62)
 	b.texture_normal = _texture(size, kind, false)
 	b.texture_pressed = _texture(size, kind, true)
 	b.action = action
@@ -76,7 +145,7 @@ func _add(n: String, action: String, radius: float, kind: String, text: String, 
 	if text != "":
 		var l := Label.new()
 		l.text = text
-		l.add_theme_font_size_override("font_size", 30 if kind != "pill" else 23)
+		l.add_theme_font_size_override("font_size", 30 if kind != "pill" else 19)
 		l.add_theme_color_override("font_color", Color(1, 1, 1, 0.92))
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

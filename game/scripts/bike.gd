@@ -124,7 +124,8 @@ signal unbailed_signal
 var autopilot: Callable
 var landing_assist := true  ## gently steer the flight toward the landing slope
 var in_pump := 0.0          ## 0..1: rider pushing the bike down into the ground
-var pump_ext := 0.0         ## 0 = legs bent, 1 = straightened by a pump
+var pump_ext := 0.0
+var _stick_up_pedal := false  ## the phone stick's "up" is still pedalling from before takeoff         ## 0 = legs bent, 1 = straightened by a pump
 var bank_lean := 0.0       ## lean (rad) from the ground tilting across the bike (berms)
 var last_lat_g := 0.0      ## cornering the steering is asking for (g), for tests
 
@@ -1128,6 +1129,20 @@ func _read_input() -> void:
 	in_hop = Input.is_action_pressed("hop")
 	in_pump = Input.get_action_strength("pump")
 	in_tilt = Input.get_action_strength("tilt_back") - Input.get_action_strength("tilt_forward")
+	# phone joystick up: pedal on the ground, lean forward (frontflip) in the
+	# air. Still holding it from the run-in keeps it pedalling, so it doesn't
+	# throw a frontflip off the lip; let it come back and push again to flip.
+	var up := Input.get_action_strength("stick_up") if InputMap.has_action("stick_up") else 0.0
+	var on_ground := rear.contact or front.contact
+	if up < 0.3:
+		_stick_up_pedal = false
+	elif on_ground:
+		_stick_up_pedal = true
+	if _stick_up_pedal:
+		if on_ground:
+			in_pedal = maxf(in_pedal, up)
+	else:
+		in_tilt -= up
 	if Input.is_action_just_pressed("reset"):
 		reset_bike()
 
