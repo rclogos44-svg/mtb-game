@@ -17,7 +17,7 @@ The straight landing faces ease into curved runouts. A short landing against the
 |---|---|---|
 | LINE or Ride Menu | 2 / 3 / 4 | Flow, Pro or Freeride |
 | NEXT | Q | Select the next trick |
-| TRICK | F | Tap in the air for a trick. Hold with Whip selected to extend the turndown. Release to bring the bike back, or keep holding for automatic recovery before landing. |
+| TRICK | F | Tap for a single trick or hold to extend any trick. Release to recover. Barspins and tailwhips finish their current rotation and repeat while held if there is enough airtime. The rider automatically prepares to land. |
 | Ride Menu | Esc | Pause, pick kit colors, select a trick or toggle Line Guide |
 | Set Marker / Retry Marker | M / V | Save a grounded approach with its speed and gear, then retry it |
 | From Start | 1 / P | Clear the marker and score |
@@ -128,6 +128,7 @@ for lane in 0 1 2; do
 done
 LANE=1 SKIP=1 godot --headless --path game --fixed-fps 120 -s tests/redpine.gd -- --touch
 godot --headless --path game --fixed-fps 120 -s tests/session_test.gd -- --touch
+godot --headless --path game --fixed-fps 120 -s tests/trick_hold.gd -- --touch
 godot --headless --path game --fixed-fps 120 -s tests/whip_transfer.gd -- --touch
 RELEASE=early godot --headless --path game --fixed-fps 120 -s tests/whip_transfer.gd -- --touch
 godot --headless --path game --fixed-fps 120 -s tests/touch_test.gd -- --touch
