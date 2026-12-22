@@ -17,6 +17,7 @@ a climb, a rock-garden descent and a tabletop jump with a long landing.
 | A D / ← → | Left stick | Steer; in the air, spin |
 | ↓ ↑ | Right stick | ↓ leans back: W + ↓ = wheelie (coasting: manual), in the air a backflip. ↑ in the air: frontflip |
 | Space (hold, release) | A | Load the suspension, then pop a bunny hop |
+| Shift / E | RB | Pump: push on the back side of a roller or landing, let go up the next face |
 | R | Y | Reset |
 | 2 / G, 1 | | Go to the top of the trail, back to the baseplate |
 | 3 / P | | Top of the big slope line |
@@ -27,8 +28,12 @@ a climb, a rock-garden descent and a tabletop jump with a long landing.
 | Right-drag, mouse wheel | | Look around, zoom |
 
 On a phone or tablet, on-screen buttons appear instead (turn the phone
-sideways): a d-pad for the left thumb (steer/spin, wheelie/flips), PEDAL / BRAKE / HOP with the right, and
-CAM / DJ PARK / ALPINE / BIG LINE / TRAIL / BASE / RESET along the top. Several fingers work at once.
+sideways): one joystick for the left thumb (it appears wherever the thumb lands), PEDAL / BRAKE / HOP / PUMP
+with the right, and CAM / SLOPE / DJ PARK / ALPINE / BIG LINE / TRAIL / BASE / RESET along the top.
+The joystick does the riding: left/right steer (spin in the air), down leans back (wheelie, backflip), up
+pedals on the ground and throws a frontflip in the air. Still holding up as you leave a lip keeps it
+pedalling, so a run-in never turns into an accidental frontflip: let it come back and push again to flip.
+Several fingers work at once (`tests/touch_test.gd`).
 
 A speedometer dial sits bottom right (on phones, under the info panel).
 
@@ -106,6 +111,7 @@ to speed, crank cadence, steering and leaning, braking in a corner, hard
 braking without an endo, a 1 m drop, a bunny hop, riding into a wall, knees
 staying put while pedalling crouched, the rear wheel tracking the rollers, and
 the whole trail (rock garden + jump) at three pedalling efforts.
+`tests/feel_test.gd` checks the spin rule, sideways landings and skid turns, the landing assist and pumping.
 
 ## The trail
 
@@ -123,6 +129,20 @@ flat-out overshoots to the bottom, like a real tabletop.
   brake (S) to snap the front down.
 * **Flips**: ↓ / ↑ in the air throw a backflip / frontflip (up to 4.5 rad/s, about 1.4 s per flip).
 * **Spins**: ← / → in the air spin the bike (up to 3.8 rad/s, about 1.7 s for a 360); the camera keeps facing the direction of travel.
+  A real spin is thrown off the lip: start it within ~0.2 s of leaving the ground for full speed.
+  Started later there's nothing to push against, so it only turns slowly (at most ~1.1 rad/s).
+* **Slides and skid turns**: land crossed up and the tyres skate sideways at reduced grip while the
+  rider steers back in line, so you slide, straighten and ride away instead of crashing (only landing
+  on your side or upside down is a crash). Full brake plus hard steer at speed locks the rear and swings
+  it out about 30°, a skid turn; let go and it lines back up.
+* **Pumping**: hold Pump on the back side of a roller or landing (the legs and arms straighten and push
+  the bike down, about one extra body weight for one 0.4 s stroke) and let go up the next face (the legs
+  bend and unweight it). Timed right it holds or gains speed through a roller line where coasting loses
+  over half of it; pushing on the faces instead slows you. A rider still pumps a big jump's landing by instinct.
+* **Landing assist**: hidden and gentle. In the air it predicts where you'll touch down; if that's the flat
+  past a landing or a knuckle, and a proper landing slope is within 4 m along the line, it nudges the
+  flight toward it by at most 1 m/s² (about the size of air drag). It does nothing over flat ground or when
+  you're already coming down on a good landing.
 * **Turning in a wheelie**: steer while on the back wheel and the rider
   turns with hips and shoulders, a smooth wide arc with no side-to-side wobble.
 * Let go near the end: the rider spots the landing and stops the rotation
