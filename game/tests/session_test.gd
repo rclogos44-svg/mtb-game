@@ -51,7 +51,7 @@ func run() -> void:
 	for i in 10: await process_frame
 	check(not main.cam.cam.get_cull_mask_value(19),"helmet camera hides goggles")
 	main.cam.mode = 0
-	for move in 8:
+	for move in session.style.MOVES.size():
 		session.style.selected=move
 		main.bike.reset_bike(Transform3D(Basis(),Vector3(0,8,0)))
 		for i in 4: await physics_frame

@@ -17,14 +17,26 @@ The straight landing faces ease into curved runouts. A short landing against the
 |---|---|---|
 | LINE or Ride Menu | 2 / 3 / 4 | Flow, Pro or Freeride |
 | NEXT | Q | Select the next trick |
-| TRICK | F | Tap for a single trick or hold to extend any trick. Release to recover. Barspins and tailwhips finish their current rotation and repeat while held if there is enough airtime. The rider automatically prepares to land. |
+| TRICK | F | Tap for a single trick or hold to extend any trick. Release to recover. The rider automatically prepares to land. |
 | Ride Menu | Esc | Pause, pick kit colors, select a trick or toggle Line Guide |
 | Set Marker / Retry Marker | M / V | Save a grounded approach with its speed and gear, then retry it |
 | From Start | 1 / P | Clear the marker and score |
 | Instant Replay | L | Watch the last 15 seconds at 0.75×. Tap From Start for up to three minutes of recorded riding, Angle to switch cameras and End Replay to resume. |
 | CAM | C | Chase, side, orbit or helmet view |
 
-Kit colors save locally on this device. Markers and replays last for the current session. The eight animated tricks are whip, scrub, tabletop, barspin, tailwhip, tuck no-hander, Superman and can-can. They change the visible bike and rider pose. Spins and flips use the bike physics.
+Kit colors save locally on this device. Markers and replays last for the current session. Use NEXT or Q to cycle through five tricks. Hold TRICK or F to extend the pose. Release to start the recovery early.
+
+### Riding references
+
+| Trick | What to look for |
+|---|---|
+| [Turndown whip](https://www.bikeradar.com/features/how-to-whip-like-brendan-fairclough) | The rider loads one hip, swings the rear wheel wide and turns the bars down. The shoulders turn back toward the landing before the bike straightens. |
+| [Tabletop](https://newsletter.reconmtb.com/p/how-to-lay-flat-tables-with-ease) | The knees fold together as the bike rolls nearly flat beneath the chest. |
+| [Tuck no-hander](https://newsletter.reconmtb.com/p/tucknohander) | The bars come into the lap before the hands spread. The rider catches the grips before lowering the front wheel. |
+| [Superman](https://riding.guide/superman-slow-motion-02.htm?cf=st) | The heels lift first, then both legs extend behind the saddle while the hands stay on the grips. |
+| [Can-can](https://www.youtube.com/watch?v=HXcmQfn4gEQ) | One foot rises over the top tube, kicks across and clears the frame again on the way back. The other stays on its pedal. |
+
+The head leads [spins](https://www.youtube.com/watch?v=AhwwMspA0yI). The rider folds forward for [frontflips](https://www.youtube.com/watch?v=ovdZ8KOFFfM) and extends back for [backflips](https://www.youtube.com/watch?v=Sa0_sg4imqQ). The physics solver controls rotation and landing assist.
 
 ## Play it
 

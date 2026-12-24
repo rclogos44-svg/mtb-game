@@ -10,7 +10,6 @@ var duration := 0.0
 var hand_error := 0.0
 var foot_error := 0.0
 var failed := false
-var turns := 1
 var ticks := 0
 
 func _initialize():
@@ -46,25 +45,22 @@ func _physics_process(dt: float) -> bool:
 		pressed = true
 	if style.active==move:
 		duration += dt
-		turns = maxi(turns,style.turns_left)
-		if move not in [3,5]: hand_error=maxf(hand_error,visual.hand_miss)
-		if move not in [4,6,7]: foot_error=maxf(foot_error,visual.foot_miss)
+		hand_error=maxf(hand_error,visual.hand_miss)
+		foot_error=maxf(foot_error,visual.foot_miss)
 		if bike.front.contact or bike.rear.contact: failed = true
 	if u>144:
 		touch(false)
 		var ok: bool = duration>1.05 and style.active==-1 and style.total==style.VALUE[move]
-		if move in [3,4]: ok = ok and turns>=2
 		ok = ok and hand_error<0.015 and foot_error<0.015
-		print("%s %s  %.2fs  turns %d  hands %.3f  feet %.3f  score %d" % ["PASS" if ok else "FAIL",style.MOVES[move],duration,turns,hand_error,foot_error,style.total])
+		print("%s %s  %.2fs  hands %.3f  feet %.3f  score %d" % ["PASS" if ok else "FAIL",style.MOVES[move],duration,hand_error,foot_error,style.total])
 		failed = failed or not ok
 		move+=1
-		if move==8:
+		if move==style.MOVES.size():
 			quit(1 if failed else 0)
 			return false
 		main.get_node("RideSession").restart()
 		pressed = false
 		duration = 0
-		turns = 1
 		hand_error = 0
 		foot_error = 0
 	return false
