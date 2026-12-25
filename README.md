@@ -18,13 +18,17 @@ The straight landing faces ease into curved runouts. A short landing against the
 | LINE or Ride Menu | 2 / 3 / 4 | Flow, Pro or Freeride |
 | NEXT | Q | Select the next trick |
 | TRICK | F | Tap for a single trick or hold to extend any trick. Release to recover. The rider automatically prepares to land. |
-| Ride Menu | Esc | Pause, pick kit colors, select a trick or toggle Line Guide |
+| Menu | Esc | Pause, pick kit colors, select a trick or toggle Line Guide |
 | Set Marker / Retry Marker | M / V | Save a grounded approach with its speed and gear, then retry it |
 | From Start | 1 / P | Clear the marker and score |
 | Instant Replay | L | Watch the last 15 seconds at 0.75×. Tap From Start for up to three minutes of recorded riding, Angle to switch cameras and End Replay to resume. |
 | CAM | C | Chase, side, orbit or helmet view |
 
 Kit colors save locally on this device. Markers and replays last for the current session. Use NEXT or Q to cycle through five tricks. Hold TRICK or F to extend the pose. Release to start the recovery early.
+
+Open **Menu → Customize** for the bike and rider colors. **Telemetry** toggles suspension readings and the desktop shortcut guide.
+
+The Web export preset uses `web/play.html` as its loading screen. Keep the web directory next to the game directory when exporting. The same page supports the compressed engine and game data when used outside the export preset.
 
 ### Riding references
 
@@ -167,7 +171,7 @@ the whole trail (rock garden + jump) at three pedalling efforts.
   balance it yourself: keep holding and it keeps rising until it loops out
   past the balance point (~35°); ease off ↓ to bring it down, or dab the rear
   brake (S) to snap the front down.
-* **Rodeo 360** — On a big jump, hold ↓ with ← or → (down diagonally on the phone stick) as you leave the lip. When landing assist predicts at least 1.24 seconds remaining, the rider commits to one backward flip over the shoulder with a full spin. Release once it starts. Short jumps and late inputs keep the usual pitch and spin controls. The [cash roll](https://www.redbull.com/ca-en/a-beginner-dictionary-to-slopestyle-tricks) inspired the timing of the turn around the inversion.
+* **360 backflip** — Pull diagonally down on the phone stick or press ↓ with ← or → as you leave a big jump. Release early for one spin and flip. On longer jumps, hold through the first quarter of the move for a second rotation. Keep sideways input for a 720, keep down for a double backflip, or keep both for a 720 double backflip. Bias the stick toward either axis to change the bank. The rider automatically lines up for landing. Short jumps and late inputs use regular pitch and spin controls.
 * **Flips**: ↓ / ↑ in the air throw a backflip / frontflip (up to 4.5 rad/s, about 1.4 s per flip).
 * **Spins**: ← / → in the air spin the bike (up to 3.8 rad/s, about 1.7 s for a 360); the camera keeps facing the direction of travel.
   A real spin is thrown off the lip: start it within ~0.2 s of leaving the ground for full speed.

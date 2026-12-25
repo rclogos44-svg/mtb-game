@@ -15,7 +15,11 @@ var panel: PanelContainer
 var menu: Button
 var info: Label
 var angle: Button
-var line_button: Button
+var lines: Array[Button] = []
+var kit_grid: GridContainer
+var ride_grid: GridContainer
+var kit_tab: Button
+var details: Button
 var trick_button: Button
 var guide_button: Button
 var result: Label
@@ -120,9 +124,14 @@ func _button(parent: Node,title: String,callback: Callable) -> Button:
 	b.custom_minimum_size = Vector2(148,65)
 	b.add_theme_font_size_override("font_size",22)
 	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color("1a3039ef")
+	bg.bg_color = Color("19383eef")
 	bg.set_corner_radius_all(9)
 	b.add_theme_stylebox_override("normal",bg)
+	for state in ["hover","pressed"]:
+		var highlight := bg.duplicate() as StyleBoxFlat
+		highlight.bg_color = Color("2b5157") if state=="hover" else Color("98512b")
+		b.add_theme_stylebox_override(state,highlight)
+	b.add_theme_color_override("font_color",Color("fcf5df"))
 	b.pressed.connect(callback)
 	parent.add_child(b)
 	return b
@@ -131,23 +140,30 @@ func _label(parent: Node,size: int) -> Label:
 	var l := Label.new()
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.add_theme_font_size_override("font_size",size)
-	l.add_theme_constant_override("outline_size",6)
+	l.add_theme_constant_override("outline_size",3)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(l)
 	return l
 
 func _ui() -> void:
-	menu = _button(self,"RIDE MENU",toggle)
+	menu = _button(self,"MENU",toggle)
 	angle = _button(self,"ANGLE",func(): view=(view+1)%3)
 	angle.visible = false
 	rewind = _button(self,"FROM START",func(): cursor=0)
 	rewind.visible = false
 	result = _label(self,24)
-	score = _label(self,22)
+	score = _label(self,21)
+	result.modulate = Color("ffca81")
+	var shade := ColorRect.new()
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.color = Color("03151999")
+	add_child(shade)
 	panel = PanelContainer.new()
 	add_child(panel)
+	panel.visibility_changed.connect(func(): shade.visible = panel.visible)
 	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color("0c191ff5")
+	bg.bg_color = Color("0a2024fa")
 	bg.set_corner_radius_all(18)
 	bg.content_margin_left = 24
 	bg.content_margin_right = 24
@@ -158,28 +174,46 @@ func _ui() -> void:
 	col.add_theme_constant_override("separation",10)
 	panel.add_child(col)
 	var title := _label(col,32)
-	title.text = "REDPINE    /    RIDE SETUP"
-	title.modulate = Color("ffc177")
+	title.text = "REDPINE    /    FREERIDE"
+	title.modulate = Color("ffb357")
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation",10)
 	grid.add_theme_constant_override("v_separation",9)
 	col.add_child(grid)
+	ride_grid = grid
 	for i in 3:
-		_button(grid,park.NAMES[i],_choose.bind(i))
+		lines.append(_button(grid,park.NAMES[i],_choose.bind(i)))
 	trick_button = _button(grid,"",_next)
 	guide_button = _button(grid,"",func(): park.guide = not park.guide; _refresh())
 	_button(grid,"INSTANT REPLAY",play)
 	_button(grid,"SET MARKER",mark)
 	_button(grid,"RETRY MARKER",retry)
 	_button(grid,"FROM START",restart)
+	kit_grid = GridContainer.new()
+	kit_grid.columns = 3
+	kit_grid.add_theme_constant_override("h_separation",10)
+	kit_grid.add_theme_constant_override("v_separation",9)
+	col.add_child(kit_grid)
+	kit_grid.hide()
 	for key in ITEMS:
-		options[key] = _button(grid,"",_cycle.bind(key))
+		options[key] = _button(kit_grid,"",_cycle.bind(key))
 		_dye(key,int(cfg.get_value("kit",key,0)))
-	for b in grid.get_children(): b.custom_minimum_size.x = 295
+	for b in grid.get_children()+kit_grid.get_children(): b.custom_minimum_size.x = 320
 	info = _label(col,20)
 	info.text = "GREEN   Tap HOP within 30 m        RED   Roll through"
-	_button(col,"RESUME",toggle)
+	var actions := HBoxContainer.new()
+	col.add_child(actions)
+	actions.add_theme_constant_override("separation",10)
+	kit_tab = _button(actions,"CUSTOMIZE",_switch_tab)
+	details = _button(actions,"",func(): main.hud.telemetry = not main.hud.telemetry; _refresh())
+	var resume := _button(actions,"RESUME  →",toggle)
+	var accent := StyleBoxFlat.new()
+	accent.bg_color = Color("ffb357")
+	accent.set_corner_radius_all(9)
+	resume.add_theme_stylebox_override("normal",accent)
+	resume.add_theme_color_override("font_color",Color("0a2024"))
+	for action in actions.get_children(): action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.visible = false
 	_refresh()
 	get_viewport().size_changed.connect(_layout)
@@ -210,7 +244,18 @@ func _next() -> void:
 	style.selected = (style.selected+1)%style.MOVES.size()
 	_refresh()
 
+func _switch_tab() -> void:
+	kit_grid.visible = not kit_grid.visible
+	ride_grid.visible = not kit_grid.visible
+	_refresh()
+	_layout()
+
 func _refresh() -> void:
+	for i in lines.size():
+		lines[i].text = ("●   " if i==park.lane else "")+park.NAMES[i]
+		lines[i].modulate = Color("ffbf78") if i==park.lane else Color.WHITE
+	kit_tab.text = "RIDE SETUP" if kit_grid.visible else "CUSTOMIZE"
+	details.text = "TELEMETRY   "+("ON" if main.hud.telemetry else "OFF")
 	trick_button.text = "TRICK   /   "+style.MOVES[style.selected]
 	guide_button.text = "LINE GUIDE   /   "+("ON" if park.guide else "OFF")
 
@@ -226,10 +271,12 @@ func toggle() -> void:
 		tc.visible = not panel.visible
 		tc.release_controls()
 	if panel.visible:
+		kit_grid.hide()
+		ride_grid.show()
 		info.text = "GREEN   Tap HOP within 30 m        RED   Roll through"
 		_refresh()
 		_layout()
-	menu.text = "CLOSE" if panel.visible else "RIDE MENU"
+	menu.text = "CLOSE" if panel.visible else "MENU"
 
 func mark() -> void:
 	if bike.bailed or not (bike.front.contact and bike.rear.contact):
@@ -334,6 +381,7 @@ func play() -> void:
 
 func _stop_replay() -> void:
 	replay = false
+	menu.text = "MENU"
 	_apply(saved)
 	main.cam.cam.global_transform = saved[-1]
 	main.hud.visible = true
@@ -359,5 +407,8 @@ func _process(dt: float) -> void:
 		result.text = "REPLAY    /    0.75×"
 		score.text = ""
 		return
-	score.text = "%d PTS    /    %s" % [style.total,style.MOVES[style.selected].to_upper()]
+	var move: int = style.active if style.active>=0 else style.selected
+	score.text = "%d PTS    ·    %s" % [style.total,style.MOVES[move].to_upper()]
 	result.text = style.last_result if style.hold>0 else " + ".join(style.combo)
+	if bike.rodeo_side!=0.0:
+		result.text = "%d°    ·    %.1f× BACKFLIP" % [roundi(12*bike.spin_turns)*30,bike.flip_turns]

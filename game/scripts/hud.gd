@@ -7,6 +7,8 @@ extends CanvasLayer
 var bike: Bike
 var label: Label
 var bars := {}
+var telemetry := false
+var rows: Array[Control] = []
 var help: Label
 var speedo: Control
 var bail_label: Label
@@ -17,9 +19,9 @@ var timer_label: Label
 func _ready() -> void:
 	var panel := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color("111e23bf")
+	sb.bg_color = Color("091f24df")
 	sb.border_width_left = 4
-	sb.border_color = Color("ff9f47")
+	sb.border_color = Color("ffb357")
 	sb.set_corner_radius_all(8)
 	sb.content_margin_left = 14
 	sb.content_margin_right = 14
@@ -31,7 +33,7 @@ func _ready() -> void:
 	var vb := VBoxContainer.new()
 	panel.add_child(vb)
 	label = Label.new()
-	label.add_theme_font_size_override("font_size", 28 if compact else 15)
+	label.add_theme_font_size_override("font_size", 28 if compact else 18)
 	vb.add_child(label)
 	for k in ["Fork", "Shock"]:
 		var row := HBoxContainer.new()
@@ -47,6 +49,7 @@ func _ready() -> void:
 		pb.show_percentage = false
 		pb.max_value = 100
 		row.add_child(pb)
+		rows.append(row)
 		vb.add_child(row)
 		bars[k] = pb
 	help = Label.new()
@@ -57,7 +60,7 @@ func _ready() -> void:
 	help.anchor_bottom = 1.0
 	help.position = Vector2(16, -60)
 	add_child(help)
-	help.visible = not compact
+	help.visible = false
 	if compact:
 		panel.position = Vector2(40, 30)
 	bail_label = Label.new()
@@ -70,9 +73,9 @@ func _ready() -> void:
 	bail_label.visible = false
 	add_child(bail_label)
 	timer_label = Label.new()
-	timer_label.add_theme_font_size_override("font_size", 33 if compact else 30)
+	timer_label.add_theme_font_size_override("font_size", 29 if compact else 26)
 	timer_label.add_theme_color_override("font_outline_color", Color(0.1, 0.08, 0.06))
-	timer_label.add_theme_constant_override("outline_size", 10)
+	timer_label.add_theme_constant_override("outline_size", 5)
 	timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(timer_label)
 	speedo = Control.new()
@@ -88,9 +91,9 @@ func _process(_dt: float) -> void:
 		bike = get_node_or_null(bike_path)
 		return
 	var vs := get_viewport().get_visible_rect().size
-	help.position.y = vs.y - 56
 	# desktop: bottom right; phone: left, under the panel and above the d-pad
 	# (the thumbs own the bottom corners, the buttons the top right)
+	speedo.visible = not compact
 	speedo.position = Vector2(46.0, 196.0) if compact else vs - speedo.size - Vector2(24, 24)
 	speedo.set_speed(bike.speed_kmh(), "gear %d" % (bike.gear + 1), _dt)
 	bail_label.visible = bike.bailed
@@ -104,6 +107,15 @@ func _process(_dt: float) -> void:
 		bail_label.size = Vector2(vs.x, 100)
 		bail_label.position = Vector2(0, vs.y * 0.28)
 		bail_label.text = "BAIL!" if bike.bail_time < 1.4 else "back in %d..." % int(ceil(Bike.BAIL_RESPAWN - bike.bail_time))
+	help.visible = telemetry and not compact
+	help.position.y = -60
+	for row in rows: row.visible = telemetry
+	if not telemetry:
+		label.text = ("%02d KM/H    ·    G%d" % [roundi(bike.speed_kmh()),bike.gear+1] if compact else "REDPINE   /   FREERIDE")
+		if Engine.time_scale<0.9: label.text += "   SLOW-MO"
+		label.reset_size()
+		label.get_parent().get_parent().reset_size()
+		return
 	var rt := bike.rear.travel * 1000.0
 	var ft := bike.front.travel * 1000.0
 	if compact:

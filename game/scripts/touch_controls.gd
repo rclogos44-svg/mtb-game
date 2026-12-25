@@ -29,7 +29,7 @@ class Stick extends Node2D:
 	var held := false
 	func _draw() -> void:
 		var r := 110.0
-		draw_circle(Vector2.ZERO, r + 18.0, Color(0.08, 0.07, 0.06, 0.20))
+		draw_circle(Vector2.ZERO, r + 18.0, Color("0a202480"))
 		draw_circle(Vector2.ZERO, r + 18.0, Color(1, 1, 1, 0.10 if not held else 0.18))
 		draw_arc(Vector2.ZERO, r + 18.0, 0.0, TAU, 64, Color(1, 1, 1, 0.45 if not held else 0.7), 4.0, true)
 		for a in [0.0, PI * 0.5, PI, PI * 1.5]:
@@ -37,7 +37,7 @@ class Stick extends Node2D:
 			var tip := d * (r + 4.0)
 			var side := d.orthogonal() * 12.0
 			draw_colored_polygon(PackedVector2Array([tip, tip - d * 16.0 + side, tip - d * 16.0 - side]), Color(1, 1, 1, 0.5))
-		draw_circle(knob, 52.0, Color(1, 1, 1, 0.30 if not held else 0.55))
+		draw_circle(knob, 52.0, Color("ffb357dc") if held else Color("0a2024aa"))
 		draw_arc(knob, 52.0, 0.0, TAU, 48, Color(1, 1, 1, 0.8), 3.0, true)
 
 
@@ -168,8 +168,8 @@ static func _texture(size: Vector2, kind: String, pressed: bool) -> ImageTexture
 	var w := int(size.x)
 	var h := int(size.y)
 	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
-	var fill := Color(1, 1, 1, 0.30 if pressed else 0.14)
-	var ring := Color(1, 1, 1, 0.75 if pressed else 0.45)
+	var fill := Color("be6924d0") if pressed else Color("0a202492")
+	var ring := Color("ffcc86") if pressed else Color("f8edd994")
 	var dark := Color(0.08, 0.07, 0.06, 0.22)
 	var c := Vector2(w, h) * 0.5
 	for y in h:
@@ -185,7 +185,7 @@ static func _texture(size: Vector2, kind: String, pressed: bool) -> ImageTexture
 			if d > 0.0:
 				continue
 			var col := dark.blend(fill)
-			if d > -4.0:
+			if d > -2.5:
 				col = ring
 			# antialias the outer edge
 			col.a *= clampf(-d, 0.0, 1.0)

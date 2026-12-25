@@ -36,6 +36,13 @@ func run() -> void:
 	session.toggle()
 	await process_frame
 	check(session.panel.visible and paused,"pause menu")
+	session.kit_tab.pressed.emit()
+	await process_frame
+	check(session.kit_grid.visible and not session.ride_grid.visible,"kit tab")
+	session.details.pressed.emit()
+	check(main.hud.telemetry,"telemetry toggle")
+	session.kit_tab.pressed.emit()
+	check(session.ride_grid.visible and not session.kit_grid.visible,"ride tab")
 	session.toggle()
 	session.retry()
 	for i in 4: await physics_frame

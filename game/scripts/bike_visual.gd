@@ -274,7 +274,8 @@ func _rider_body(dt: float) -> void:
 	var over := 0.0
 	if bike.rodeo_side!=0:
 		var p := bike.rodeo_phase
-		over = smoothstep(0.0,0.32,p)*(1.0-smoothstep(0.62,0.96,p))
+		over = smoothstep(0.0,0.23,p)*(1.0-smoothstep(0.76,0.96,p))
+		over *= 0.65+0.35*absf(sin(PI*bike.flip_turns))
 		want = 1.0-smoothstep(0.72,0.95,p)
 		want_pitch = (1.0-1.48*over)*want
 		want_spin = bike.rodeo_side*(1.0-smoothstep(0.58,0.88,p))
@@ -375,7 +376,7 @@ func _rider_body(dt: float) -> void:
 		var sp0 := skel.get_bone_global_pose(spine_bone)
 		# shoulders lead a spin; the chest drops toward the bars in a tuck
 		var lay_s := trick * maxf(trick_pitch, 0.0)
-		var twist := Basis(Vector3.UP, bike.bar_angle * 0.6 + 0.51 * trick * spot) * Basis(Vector3.BACK, 0.2 * corner + 0.35 * over * bike.rodeo_side * rotation_weight)
+		var twist := Basis(Vector3.UP, bike.bar_angle * 0.6 + 0.51 * trick * spot) * Basis(Vector3.BACK, 0.2 * corner + 0.16 * over * bike.rodeo_side * rotation_weight)
 		twist = Basis.from_euler(style.torso*0.64)*twist
 		var fold := clampf(hip_off.y * 0.8, -0.2, 0.05) - 0.25 * maxf(trick_soft - lay_s, 0.0) * trick_amp + 0.12 * lay_s * rotation_weight - 0.16 * attack
 		fold -= 0.09*style.impact

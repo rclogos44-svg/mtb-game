@@ -153,6 +153,11 @@ var rodeo_phase := 0.0
 var _rodeo_start := Basis.IDENTITY
 var _rodeo_finish := Basis.IDENTITY
 var _rodeo_duration := 0.0
+var spin_turns := 0.0
+var flip_turns := 0.0
+var _spin_goal := 1
+var _flip_goal := 1
+var _axis_bank := 0.0
 var assist_accel := Vector3.ZERO   ## the landing assist's current nudge (m/s^2)
 var _assist_timer := 0.0
 var _land_n := Vector3.ZERO       ## ground normal where the flight is predicted to come down
@@ -341,6 +346,8 @@ func _physics_process(dt: float) -> void:
 		spin_thrown = false
 		rodeo_side = 0.0
 		rodeo_phase = 0.0
+		spin_turns = 0.0
+		flip_turns = 0.0
 		if air_time > 0.12:
 			absorb_time = 0.6
 			# landed way off the ground's angle: that's a crash, not a landing
@@ -596,7 +603,7 @@ func _wheel_step(w: Wheel, axle_ext: Vector3, sus_axis: Vector3, wheel_axis: Vec
 ## they're throwing a trick: up/down pitch it into a backflip/frontflip,
 ## left/right spin it (a 360). Let go mid-trick and it keeps rotating.
 func _air_control(up_b: Vector3, fwd_b: Vector3, right_b: Vector3) -> void:
-	# A deliberate diagonal off the lip commits to one inverted rotation.
+	# A deliberate diagonal off the lip starts a combined spin and flip.
 	# Keep single-axis tricks and late corrections on the usual controls.
 	if rodeo_side==0 and air_time<=SPIN_COMMIT and in_tilt>0.42 and absf(in_steer)>0.42:
 		var available := _land_at-sim_time
@@ -604,7 +611,10 @@ func _air_control(up_b: Vector3, fwd_b: Vector3, right_b: Vector3) -> void:
 			rodeo_side = signf(in_steer)
 			_rodeo_start = global_basis.orthonormalized()
 			_rodeo_finish = _rodeo_start
-			_rodeo_duration = minf(1.68,available-0.12)
+			_rodeo_duration = clampf(available-0.27,1.12,2.35)
+			_spin_goal = 1
+			_flip_goal = 1
+			_axis_bank = 0.0
 	if rodeo_side!=0: return
 	var level_err := up_b.cross(Vector3.UP).dot(fwd_b)
 	var w := angular_velocity
@@ -1097,25 +1107,38 @@ func reset_bike(xform := Transform3D()) -> void:
 	_reset_pending = true
 
 
-# Turn around the trail's vertical while flipping over one shoulder.
-# Adding pitch and yaw about the moving bike axes produces a flat cork.
+# Start both axes together. Keep the first quarter of the move identical
+# whether tapped or held, then smoothly add turns without stopping upright.
+func _turn_path(p: float, count: int, lead: float) -> float:
+	var t := clampf((p-0.25)/0.75,0,1)
+	var extra := (count-1)*t*t*(3.0-2.0*t)
+	return p-sin(TAU*p)*0.68/TAU + lead*pow(sin(PI*p),2) + extra
+
 func _rodeo_rate(bas: Basis, dt: float) -> Vector3:
-	rodeo_phase = minf(1.0,rodeo_phase+dt/_rodeo_duration)
+	var prev := rodeo_phase
+	rodeo_phase = minf(1.0,prev+dt/_rodeo_duration)
 	var p := rodeo_phase
+	# Reserve the catch before deciding whether each held axis can go again.
+	if prev<0.25 and p>=0.25 and _rodeo_duration>=1.49:
+		if in_steer*rodeo_side>0.42: _spin_goal = 2
+		if in_tilt>0.42: _flip_goal = 2
+	spin_turns = _turn_path(p,_spin_goal,0.083)
+	flip_turns = _turn_path(p,_flip_goal,-0.015)
 	var forward := Vector3(linear_velocity.x,0,linear_velocity.z).normalized()
 	if forward.is_zero_approx(): forward = Vector3.FORWARD
 	var slope := forward.slide(_land_n).normalized() if _land_n.y>0.5 else forward
 	_rodeo_finish = _rodeo_finish.slerp(Basis.looking_at(slope,Vector3.UP),1.0-exp(-dt*15.0))
 	var base := _rodeo_start.slerp(_rodeo_finish,smoothstep(0.0,1.0,p))
-	# Lead with the turn, tuck into inversion, then finish the spin.
-	var finish_ease := smoothstep(0.75,1.0,p)
-	var yaw := rodeo_side*TAU*(p-sin(TAU*p)*(0.38+0.62*finish_ease)/TAU)
-	var pitch := TAU*(p-sin(TAU*p)*(0.72+0.28*finish_ease)/TAU)
-	var bank := rodeo_side*0.48*sin(PI*p)*(1.0-finish_ease)
-	var goal := Basis(Vector3.UP,yaw)*base*Basis(Vector3.RIGHT,pitch)*Basis(Vector3.FORWARD,bank)
+	# Spin around world up even at inversion. Pitch around the turned
+	# bike's axle. Biasing the stick changes the tilt of that axle.
+	var bias := clampf(in_steer*rodeo_side-in_tilt,-1.0,1.0)
+	_axis_bank = lerpf(_axis_bank,0.09+0.46*bias,1.0-exp(-dt*9.0))
+	var bank := rodeo_side*_axis_bank*pow(sin(PI*p),2)
+	var yaw := Basis(Vector3.UP,rodeo_side*TAU*spin_turns)
+	var goal := yaw*base*Basis(Vector3.FORWARD,bank)*Basis(Vector3.RIGHT,TAU*flip_turns)
 	var delta := (goal*bas.inverse()).get_rotation_quaternion()
 	if delta.w<0: delta = -delta
-	return (delta.get_axis()*delta.get_angle()/dt).limit_length(10.0) if delta.w<1.0 else Vector3.ZERO
+	return (delta.get_axis()*delta.get_angle()/dt).limit_length(18.0) if delta.w<1.0 else Vector3.ZERO
 
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
@@ -1151,6 +1174,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		spin_thrown = false
 		rodeo_side = 0.0
 		rodeo_phase = 0.0
+		spin_turns = 0.0
+		flip_turns = 0.0
 		pump_ext = 0.0
 		sliding = false
 		assist_accel = Vector3.ZERO

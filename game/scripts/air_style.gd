@@ -189,8 +189,8 @@ func step(b: Bike,dt: float,model: Node3D,pivot: Vector3) -> void:
 		var w := b.global_basis.inverse()*b.angular_velocity
 		if b.rodeo_side!=0:
 			# The spin axis stays vertical even when the bike is inverted.
-			spin = b.rodeo_side*TAU*b.rodeo_phase
-			flip = TAU*b.rodeo_phase
+			spin = b.rodeo_side*TAU*b.spin_turns
+			flip = TAU*b.flip_turns
 		else:
 			spin += w.y*dt
 			flip += w.x*dt
@@ -220,7 +220,7 @@ func step(b: Bike,dt: float,model: Node3D,pivot: Vector3) -> void:
 				combo.append("%d°" % (360*turns))
 			if flips:
 				points += flips*330
-				combo.append("Backflip" if flip>0 else "Frontflip")
+				combo.append(("%d× " % flips if flips>1 else "")+("Backflip" if flip>0 else "Frontflip"))
 			if points>0: settle = 0.18
 		if settle>0:
 			settle = maxf(0,settle-dt)
