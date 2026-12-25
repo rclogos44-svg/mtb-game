@@ -269,6 +269,15 @@ func _rider_body(dt: float) -> void:
 		want = maxf(maxf(absf(bike.in_tilt), absf(bike.in_steer) * 0.8), clampf(maxf(absf(w_local.x) / 4.0, absf(w_local.y) / 3.5), 0.0, 1.0))
 		want_pitch = clampf(bike.in_tilt + w_local.x / 5.0, -1.0, 1.0)
 		want_spin = clampf(bike.in_steer + w_local.y / 4.0, -1.0, 1.0)
+	# Lead with the head, draw the bike in over the shoulder, then open
+	# the knees and spot the slope as the rotation finishes.
+	var over := 0.0
+	if bike.rodeo_side!=0:
+		var p := bike.rodeo_phase
+		over = smoothstep(0.0,0.32,p)*(1.0-smoothstep(0.62,0.96,p))
+		want = 1.0-smoothstep(0.72,0.95,p)
+		want_pitch = (1.0-1.48*over)*want
+		want_spin = bike.rodeo_side*(1.0-smoothstep(0.58,0.88,p))
 	# backflips snap into their laid-out pose; spins and frontflips ease in
 	# over ~0.6 s (the rotation itself starts at once - that's physics) and
 	# stay smaller and softer
@@ -366,7 +375,7 @@ func _rider_body(dt: float) -> void:
 		var sp0 := skel.get_bone_global_pose(spine_bone)
 		# shoulders lead a spin; the chest drops toward the bars in a tuck
 		var lay_s := trick * maxf(trick_pitch, 0.0)
-		var twist := Basis(Vector3.UP, bike.bar_angle * 0.6 + 0.51 * trick * spot) * Basis(Vector3.BACK, 0.2 * corner)
+		var twist := Basis(Vector3.UP, bike.bar_angle * 0.6 + 0.51 * trick * spot) * Basis(Vector3.BACK, 0.2 * corner + 0.35 * over * bike.rodeo_side * rotation_weight)
 		twist = Basis.from_euler(style.torso*0.64)*twist
 		var fold := clampf(hip_off.y * 0.8, -0.2, 0.05) - 0.25 * maxf(trick_soft - lay_s, 0.0) * trick_amp + 0.12 * lay_s * rotation_weight - 0.16 * attack
 		fold -= 0.09*style.impact
@@ -411,8 +420,12 @@ func _rider_body(dt: float) -> void:
 		var arm_side := 1.0 if i==0 else -1.0
 		var elbow_dir := Vector3(arm_side * (0.8 + 0.5 * attack), 0.0, 0.6)    # elbows out and back (wider when sprinting)
 		elbow_dir = style.elbow_hint(elbow_dir,arm_side)
-		var grip := style.hand(h,model.transform*D)
-		hand_miss = maxf(hand_miss, _two_bone(arm_bones[i], grip.origin, grip.basis, elbow_dir, 0.5 + 0.38*style.amount))
+		var shoulder := skel.get_bone_global_pose(arm_bones[i][0]).origin
+		var grip := style.hand(h,model.transform*D,shoulder)
+		var bend := 0.5 + 0.38*style.amount
+		# Stabilize the elbow before the wrist passes beneath the shoulder.
+		if style.active==style.TUCK: bend = 0.5+0.5*smoothstep(0,0.42,style.lead)
+		hand_miss = maxf(hand_miss, _two_bone(arm_bones[i], grip.origin, grip.basis, elbow_dir, bend))
 
 
 ## Two-bone IK in skeleton space: bend a-b-c so c lands on `target`, keeping the

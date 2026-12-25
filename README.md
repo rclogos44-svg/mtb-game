@@ -30,10 +30,10 @@ Kit colors save locally on this device. Markers and replays last for the current
 
 | Trick | What to look for |
 |---|---|
-| [Turndown whip](https://www.bikeradar.com/features/how-to-whip-like-brendan-fairclough) | The rider loads one hip, swings the rear wheel wide and turns the bars down. The shoulders turn back toward the landing before the bike straightens. |
+| [Turndown whip](https://www.bikeradar.com/features/how-to-whip-like-brendan-fairclough) | The [hips and shoulders](https://www.youtube.com/watch?v=hihjJQPzABg) wind up, then the knees drive the bike sideways. The rider twists back before the rear wheel comes around. |
 | [Tabletop](https://newsletter.reconmtb.com/p/how-to-lay-flat-tables-with-ease) | The knees fold together as the bike rolls nearly flat beneath the chest. |
-| [Tuck no-hander](https://newsletter.reconmtb.com/p/tucknohander) | The bars come into the lap before the hands spread. The rider catches the grips before lowering the front wheel. |
-| [Superman](https://riding.guide/superman-slow-motion-02.htm?cf=st) | The heels lift first, then both legs extend behind the saddle while the hands stay on the grips. |
+| [Tuck no-hander](https://newsletter.reconmtb.com/p/tucknohander) | The bars come into the lap before the arms sweep out to shoulder height. The rider catches the grips before lowering the front wheel. |
+| [Superman](https://riding.guide/superman-slow-motion-02.htm?cf=st) | The heels lift first, then the shoulders, hips and heels stretch into a nearly horizontal line while the hands stay on the grips. |
 | [Can-can](https://www.youtube.com/watch?v=HXcmQfn4gEQ) | One foot rises over the top tube, kicks across and clears the frame again on the way back. The other stays on its pedal. |
 
 The head leads [spins](https://www.youtube.com/watch?v=AhwwMspA0yI). The rider folds forward for [frontflips](https://www.youtube.com/watch?v=ovdZ8KOFFfM) and extends back for [backflips](https://www.youtube.com/watch?v=Sa0_sg4imqQ). The physics solver controls rotation and landing assist.
@@ -140,6 +140,7 @@ for lane in 0 1 2; do
 done
 LANE=1 SKIP=1 godot --headless --path game --fixed-fps 120 -s tests/redpine.gd -- --touch
 godot --headless --path game --fixed-fps 120 -s tests/session_test.gd -- --touch
+godot --headless --path game --fixed-fps 120 -s tests/rodeo.gd -- --touch
 godot --headless --path game --fixed-fps 120 -s tests/trick_hold.gd -- --touch
 godot --headless --path game --fixed-fps 120 -s tests/whip_transfer.gd -- --touch
 RELEASE=early godot --headless --path game --fixed-fps 120 -s tests/whip_transfer.gd -- --touch
@@ -166,6 +167,7 @@ the whole trail (rock garden + jump) at three pedalling efforts.
   balance it yourself: keep holding and it keeps rising until it loops out
   past the balance point (~35°); ease off ↓ to bring it down, or dab the rear
   brake (S) to snap the front down.
+* **Rodeo 360** — On a big jump, hold ↓ with ← or → (down diagonally on the phone stick) as you leave the lip. When landing assist predicts at least 1.24 seconds remaining, the rider commits to one backward flip over the shoulder with a full spin. Release once it starts. Short jumps and late inputs keep the usual pitch and spin controls. The [cash roll](https://www.redbull.com/ca-en/a-beginner-dictionary-to-slopestyle-tricks) inspired the timing of the turn around the inversion.
 * **Flips**: ↓ / ↑ in the air throw a backflip / frontflip (up to 4.5 rad/s, about 1.4 s per flip).
 * **Spins**: ← / → in the air spin the bike (up to 3.8 rad/s, about 1.7 s for a 360); the camera keeps facing the direction of travel.
   A real spin is thrown off the lip: start it within ~0.2 s of leaving the ground for full speed.

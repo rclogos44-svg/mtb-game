@@ -34,6 +34,8 @@ var dip := 0.0
 var lead := 0.0
 var follow := 0.0
 var shift := 0.0
+var drive := 0.0
+var pull := 0.0
 var reach_out := 0.0
 var extension := 0.0
 var pelvis := Vector3.ZERO
@@ -79,12 +81,17 @@ func _pose() -> void:
 	dip = follow*0.89+0.11*press
 	match active:
 		WHIP:
-			# Load the opposite hip, carve, then turn the bars down under
-			# the chest. The shoulders unwind before the rear wheel.
-			var coil := _envelope(0,0.13,0.14,0.33)
-			hip_shift = Vector3(side*(0.085*kick-0.105*coil-0.14*dip),-0.19*lead+0.114*follow,-0.22*kick)
-			pelvis = Vector3(-0.18*shift,side*(1.04*kick-0.25*coil),-side*0.49*dip)
-			torso = Vector3(-0.38*lead+0.19*follow,side*(0.36*coil-0.56*follow),side*(0.43*dip-0.17*shift))
+			# The hips throw the frame, then the spine winds against it.
+			# On release the knees pull in before the wheels line up.
+			var coil := _envelope(0,0.10,0.11,0.26)
+			drive = _envelope(0.05,0.27,0.53,0.82)
+			pull = _envelope(0.51,0.70,0.73,0.98)
+			var hips_yaw := 1.12*drive-0.37*coil-0.28*pull
+			var shoulders := 0.72*drive-0.54*follow-0.19*pull
+			hip_shift = Vector3(side*(0.15*drive-0.10*coil-0.234*dip-0.15*pull),
+				-0.18*lead+0.105*follow-0.038*pull,-0.21*kick-0.04*drive)
+			pelvis = Vector3(-0.17*shift,side*hips_yaw,-side*(0.42*dip+0.16*drive))
+			torso = Vector3(-0.35*lead+0.19*follow,side*(shoulders-hips_yaw),side*(0.60*dip-0.15*shift+0.19*pull))
 		TABLE:
 			hip_shift = Vector3(0.14*lead,-0.21*lead+0.10*follow,-0.15*kick)
 			pelvis = Vector3(-0.12*shift,0.32*kick,-0.74*dip)
@@ -98,9 +105,9 @@ func _pose() -> void:
 		SUPERMAN:
 			reach_out = _envelope(0.08,0.29,0.71,0.94)
 			extension = _envelope(0.20,0.5,0.51,0.8)
-			hip_shift = Vector3(0,0.28*kick-0.085*lead,0.36*extension-0.055*shift)
-			pelvis = Vector3(-0.56*kick,0,0)
-			torso = Vector3(-0.23*lead+0.13*extension,0,0)
+			hip_shift = Vector3(0,0.35*kick-0.085*lead,0.394*extension-0.055*shift)
+			pelvis = Vector3(-0.76*kick,0,0)
+			torso = Vector3(-0.23*lead-0.055*extension,0,0)
 		CAN:
 			reach_out = _envelope(0.04,0.23,0.77,0.97)
 			extension = _envelope(0.30,0.5,0.51,0.7)
@@ -123,7 +130,10 @@ func knee_hint(dir: Vector3,s: float) -> Vector3:
 	var hint := Basis.from_euler(pelvis)*dir
 	hint.y += -0.95*pelvis.z*s+0.24*lead
 	match active:
-		WHIP: hint.x += side*0.30*dip+s*0.19*shift
+		WHIP:
+			hint.x += side*(0.46*dip-0.35*drive+0.53*pull)+s*0.24*shift
+			hint.y += side*s*(0.43*drive-0.56*pull)
+			hint.z -= 0.35*pull+0.76*drive
 		TABLE: hint.x -= 0.56*dip+s*0.17*follow
 		TUCK: hint.x -= s*0.23*kick
 		SUPERMAN: hint.x += s*0.27*reach_out
@@ -136,7 +146,9 @@ func elbow_hint(dir: Vector3,s: float) -> Vector3:
 	dir.x += s*0.36*lead
 	dir.y += 0.32*lead-1.98*s*pelvis.z-0.20*follow
 	dir.z += s*0.68*pelvis.y+0.27*shift
-	if active==TUCK: dir.y -= 0.88*kick
+	if active==TUCK:
+		dir = dir.lerp(Vector3(s*1.1,0.0,0.92),kick)
+		dir = dir.lerp(Vector3(s*0.2,-0.75,0.65),reach_out)
 	return dir
 
 func whipping() -> bool:
@@ -175,8 +187,13 @@ func step(b: Bike,dt: float,model: Node3D,pivot: Vector3) -> void:
 	if air:
 		airtime += dt
 		var w := b.global_basis.inverse()*b.angular_velocity
-		spin += w.y*dt
-		flip += w.x*dt
+		if b.rodeo_side!=0:
+			# The spin axis stays vertical even when the bike is inverted.
+			spin = b.rodeo_side*TAU*b.rodeo_phase
+			flip = TAU*b.rodeo_phase
+		else:
+			spin += w.y*dt
+			flip += w.x*dt
 		var left := b._land_at-b.sim_time
 		if pending>0 and active<0 and airtime>0.08 and (left>0.51 or b._land_at<0):
 			active = selected
@@ -235,7 +252,7 @@ func step(b: Bike,dt: float,model: Node3D,pivot: Vector3) -> void:
 			pivot = Vector3(0,0.39,-0.09)
 			rot = Basis(Vector3.RIGHT,0.66*kick)
 		SUPERMAN:
-			rot = Basis(Vector3.RIGHT,0.19*extension-0.14*shift)
+			rot = Basis(Vector3.RIGHT,0.36*extension-0.14*shift)
 		CAN:
 			rot = Basis(Vector3.FORWARD,-0.24*kick)
 	model.transform = Transform3D(rot,pivot-rot*pivot)
@@ -248,7 +265,7 @@ func foot(f: Transform3D,bike_pose: Transform3D) -> Transform3D:
 	f = bike_pose*f
 	if active==SUPERMAN:
 		var heel := Vector3(s*0.23,0.93,0.63)
-		var straight := Vector3(s*0.13,1.24+0.07*dip,1.39)
+		var straight := Vector3(s*0.10,1.27+0.045*dip,1.425)
 		f.origin = f.origin.lerp(heel.lerp(straight,extension),reach_out)
 		f.basis = Basis(Vector3.RIGHT,-1.12*reach_out)*f.basis
 	elif active==CAN and s<0:
@@ -259,10 +276,14 @@ func foot(f: Transform3D,bike_pose: Transform3D) -> Transform3D:
 		f.basis = Basis(Vector3.FORWARD,1.08*across)*f.basis
 	return f
 
-func hand(h: Transform3D,grips: Transform3D) -> Transform3D:
+func hand(h: Transform3D,grips: Transform3D,shoulder: Vector3) -> Transform3D:
 	var s := signf(h.origin.x)
 	h = grips*h
 	if active==TUCK:
-		h.origin = h.origin.lerp(Vector3(s*0.63,1.58+0.10*dip,0.10),reach_out)
-		h.basis = Basis(Vector3.FORWARD,s*1.12*reach_out)*h.basis
+		# Sweep around the shoulder with a soft elbow. Keep hands clear
+		# of the chest on the way back to the grips.
+		var spread := shoulder+Vector3(s*0.532,0.055*dip,0.025)
+		var arc := 4.0*reach_out*(1.0-reach_out)
+		h.origin = h.origin.lerp(spread,reach_out)+Vector3(s*0.065,-0.018,-0.09)*arc
+		h.basis = Basis(Vector3.FORWARD,s*0.78*reach_out)*h.basis
 	return h
